@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RTC Fleet</title>
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d2330; --card:#fff; --line:#e2e5ea; --accent:#1f6feb; --bad:#c0392b; --ok:#1e8e4e; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#12151b; --fg:#e8ebf0; --card:#1b2029; --line:#2a303b; --accent:#5b9bff; --bad:#ff6b5e; --ok:#4cc38a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; padding:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px)); }
+  h1 { font-size:20px; margin:0 0 12px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  input, select, button { font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button.danger { background:var(--bad); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:1 1 140px; }
+  .row > button { flex:0 0 auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:8px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; }
+  .tablewrap { overflow-x:auto; }
+  .msg { margin-top:8px; font-weight:600; }
+  .msg.bad { color:var(--bad); } .msg.ok { color:var(--ok); }
+  .creds { background:var(--bg); border:1px dashed var(--accent); border-radius:10px; padding:12px; margin-top:10px; }
+  .hidden { display:none !important; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px; flex-wrap:wrap; }
+  .muted { color:#888; font-size:12px; }
+  @media (max-width:520px) { th, td { font-size:13px; padding:6px; } }
+</style>
+</head>
+<body>
+
+<section id="login" class="card hidden" style="max-width:380px;margin:40px auto">
+  <h1>تسجيل الدخول</h1>
+  <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch">
+    <input id="lu" placeholder="اليوزر نيم" autocomplete="username" required>
+    <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password" required>
+    <button type="submit">دخول</button>
+    <div id="loginMsg" class="msg bad"></div>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <div class="top">
+    <h1>Road Trip · إدارة الأسطول</h1>
+    <div class="row" style="flex:0 0 auto">
+      <span id="whoami" class="muted"></span>
+      <button class="ghost" id="logoutBtn">خروج</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="ghost" data-tab="bookings">الحجوزات</button>
+    <button class="ghost adminOnly hidden" data-tab="users">المستخدمين</button>
+  </div>
+
+  <section id="tab-bookings">
+    <div class="card writeOnly hidden">
+      <h2>حجز جديد</h2>
+      <form id="bookingForm" class="row">
+        <select id="bKind">
+          <option value="transfer">ترانسفير مطار</option>
+          <option value="hotel">ترانسفير فندق</option>
+          <option value="tour">تور</option>
+          <option value="other">أخرى</option>
+        </select>
+        <input id="bCustomer" placeholder="العميل" required>
+        <input id="bDate" type="date" required>
+        <input id="bAmount" type="number" min="0" step="any" placeholder="المبلغ">
+        <input id="bNotes" placeholder="ملاحظات">
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="bookingMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>الحجوزات</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>التاريخ</th><th>النوع</th><th>العميل</th><th>المبلغ</th><th>ملاحظات</th><th></th></tr></thead>
+          <tbody id="bookingRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-users" class="hidden">
+    <div class="card">
+      <h2>مستخدم جديد</h2>
+      <form id="userForm" class="row">
+        <input id="uUser" placeholder="اليوزر نيم (إنجليزي)" required>
+        <input id="uName" placeholder="الاسم">
+        <select id="uRole">
+          <option value="manager">مدير</option>
+          <option value="accountant">محاسب</option>
+          <option value="staff">موظف</option>
+          <option value="admin">أدمن</option>
+        </select>
+        <button type="submit">إضافة</button>
+      </form>
+      <div id="userMsg" class="msg"></div>
+      <div id="creds" class="creds hidden">
+        <div><b>ابعت البيانات دي للشخص (الباسورد بيظهر مرة واحدة بس):</b></div>
+        <div id="credsText" dir="ltr" style="font-family:ui-monospace,monospace;white-space:pre-wrap;margin-top:6px"></div>
+        <button class="ghost" id="copyCreds" style="margin-top:8px">نسخ</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>المستخدمين</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>اليوزر</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</section>
+
+<script>
+const ROLE_AR = { admin:'أدمن', manager:'مدير', accountant:'محاسب', staff:'موظف' };
+const KIND_AR = { transfer:'ترانسفير مطار', hotel:'ترانسفير فندق', tour:'تور', other:'أخرى' };
+const $ = (id) => document.getElementById(id);
+let me = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
+  return data;
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+function showApp() {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('whoami').textContent = `${me.full_name || me.username} · ${ROLE_AR[me.role]}`;
+  document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
+  document.querySelectorAll('.writeOnly').forEach((el) => el.classList.toggle('hidden', !['admin','manager','staff'].includes(me.role)));
+  switchTab('bookings');
+}
+
+function switchTab(name) {
+  ['bookings','users'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  if (name === 'bookings') loadBookings();
+  if (name === 'users') loadUsers();
+}
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+async function loadBookings() {
+  const rows = await api('/api/bookings');
+  $('bookingRows').innerHTML = rows.map((b) => `
+    <tr>
+      <td>${esc(b.booking_date || '')}</td>
+      <td>${esc(KIND_AR[b.kind] || b.kind)}</td>
+      <td>${esc(b.customer)}</td>
+      <td>${money(b.amount)}</td>
+      <td>${esc(b.notes)}</td>
+      <td>${me.role === 'admin' ? `<button class="danger" data-del="${b.id}">حذف</button>` : ''}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">مفيش حجوزات لسه</td></tr>';
+  document.querySelectorAll('[data-del]').forEach((btn) => btn.onclick = async () => {
+    if (!confirm('تحذف الحجز ده؟')) return;
+    await api('/api/bookings/' + btn.dataset.del, { method: 'DELETE' });
+    loadBookings();
+  });
+}
+
+$('bookingForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/bookings', { method: 'POST', body: {
+      kind: $('bKind').value, customer: $('bCustomer').value, booking_date: $('bDate').value,
+      amount: $('bAmount').value, notes: $('bNotes').value } });
+    $('bookingMsg').className = 'msg ok'; $('bookingMsg').textContent = 'اتحفظ';
+    e.target.reset(); loadBookings();
+  } catch (err) { $('bookingMsg').className = 'msg bad'; $('bookingMsg').textContent = err.message; }
+});
+
+async function loadUsers() {
+  const rows = await api('/api/users');
+  $('userRows').innerHTML = rows.map((u) => `
+    <tr>
+      <td dir="ltr">${esc(u.username)}</td>
+      <td>${esc(u.full_name)}</td>
+      <td>${esc(ROLE_AR[u.role])}</td>
+      <td>${u.active ? 'شغال' : '<span class="muted">موقوف</span>'}</td>
+      <td class="row" style="flex-wrap:nowrap">
+        <button class="ghost" data-reset="${u.id}" data-name="${esc(u.username)}">باسورد جديد</button>
+        ${u.id === me.id ? '' : `<button class="ghost" data-toggle="${u.id}" data-active="${u.active}">${u.active ? 'إيقاف' : 'تشغيل'}</button>`}
+      </td>
+    </tr>`).join('');
+  document.querySelectorAll('[data-reset]').forEach((btn) => btn.onclick = async () => {
+    if (!confirm('تعمل باسورد جديد لـ ' + btn.dataset.name + '؟')) return;
+    const r = await api(`/api/users/${btn.dataset.reset}/reset`, { method: 'POST' });
+    showCreds(btn.dataset.name, r.password);
+  });
+  document.querySelectorAll('[data-toggle]').forEach((btn) => btn.onclick = async () => {
+    await api(`/api/users/${btn.dataset.toggle}/active`, { method: 'POST', body: { active: btn.dataset.active !== 'true' } });
+    loadUsers();
+  });
+}
+
+function showCreds(username, password) {
+  const link = location.origin;
+  $('credsText').textContent = `الرابط: ${link}\nاليوزر: ${username}\nالباسورد: ${password}`;
+  $('creds').classList.remove('hidden');
+}
+
+$('copyCreds').onclick = async () => {
+  try { await navigator.clipboard.writeText($('credsText').textContent); $('copyCreds').textContent = 'اتنسخ ✓'; }
+  catch { alert('انسخ النص يدوي'); }
+};
+
+$('userForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api('/api/users', { method: 'POST', body: {
+      username: $('uUser').value, full_name: $('uName').value, role: $('uRole').value } });
+    $('userMsg').className = 'msg ok'; $('userMsg').textContent = 'اتضاف المستخدم';
+    showCreds(r.username, r.password);
+    e.target.reset(); loadUsers();
+  } catch (err) { $('userMsg').className = 'msg bad'; $('userMsg').textContent = err.message; }
+});
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/login', { method: 'POST', body: { username: $('lu').value, password: $('lp').value } });
+    await boot();
+  } catch (err) { $('loginMsg').textContent = err.message; }
+});
+
+$('logoutBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); me = null; showLogin(); };
+
+async function boot() {
+  try { me = await api('/api/me'); showApp(); }
+  catch { showLogin(); }
+}
+boot();
+</script>
+</body>
+</html>
