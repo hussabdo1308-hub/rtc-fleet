@@ -58,6 +58,7 @@
   <div class="tabs">
     <button class="ghost" data-tab="bookings">الحجوزات</button>
     <button class="ghost adminOnly hidden" data-tab="users">المستخدمين</button>
+    <button class="ghost adminOnly hidden" data-tab="car">GS4 Max</button>
   </div>
 
   <section id="tab-bookings">
@@ -120,6 +121,90 @@
       </div>
     </div>
   </section>
+  <section id="tab-car" class="hidden">
+    <div class="card">
+      <div class="row"><label style="flex:0 0 auto">السنة <input id="cYear" type="number" style="width:110px"></label><button id="cLoad">عرض</button></div>
+      <div id="cKpis" class="row" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>الشهور</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>الشهر</th><th>تشغيلات</th><th>إيراد</th><th>بنزين</th><th>مصاريف تانية</th><th>الصافي</th><th>صيانة</th></tr></thead>
+        <tbody id="cMonths"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>الإعدادات</h2>
+      <form id="cfgForm" class="row">
+        <label>المصروف لحد تاريخ الأساس <input id="cfgExpense" type="number" step="any"></label>
+        <label>تاريخ الأساس <input id="cfgBase" type="date"></label>
+        <label>الهدف الشهري <input id="cfgTarget" type="number" step="any"></label>
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="cfgMsg" class="msg"></div>
+    </div>
+    <div class="card"><h2>تشغيلة جديدة</h2>
+      <form id="runForm" class="row">
+        <input id="rDate" type="date" required>
+        <input id="rPrice" type="number" step="any" placeholder="الإيراد" required>
+        <select id="rSource"><option value="direct">مباشر</option><option value="uber">Uber</option><option value="offline">Offline</option><option value="airport">مطار</option><option value="tour">تور</option></select>
+        <input id="rKm" type="number" step="any" placeholder="كم (اختياري)">
+        <input id="rCustomer" placeholder="العميل / ملاحظة">
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="runMsg" class="msg"></div>
+    </div>
+    <div class="card"><h2>مصروف جديد</h2>
+      <form id="costForm" class="row">
+        <input id="kDate" type="date" required>
+        <select id="kCat"><option>بنزين</option><option>صيانة</option><option>مصاريف تانية</option><option>كروت</option><option>باركينج</option></select>
+        <input id="kAmount" type="number" step="any" placeholder="المبلغ" required>
+        <input id="kNote" placeholder="ملاحظة">
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="costMsg" class="msg"></div>
+    </div>
+    <div class="card"><h2>قسط أو دين جديد</h2>
+      <form id="debtForm" class="row">
+        <input id="dName" placeholder="الاسم (مثلاً: قسط جميل)" required>
+        <select id="dKind"><option value="installment">قسط</option><option value="debt">دين</option></select>
+        <input id="dMonthly" type="number" step="any" placeholder="القسط الشهري">
+        <input id="dCount" type="number" placeholder="عدد الأقساط">
+        <input id="dTotal" type="number" step="any" placeholder="الإجمالي">
+        <input id="dDue" type="number" min="1" max="31" placeholder="يوم الاستحقاق">
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="debtMsg" class="msg"></div>
+    </div>
+    <div class="card"><h2>دفعة قسط</h2>
+      <form id="payForm" class="row">
+        <select id="pDebt" required></select>
+        <input id="pDate" type="date" required>
+        <input id="pAmount" type="number" step="any" placeholder="المبلغ" required>
+        <input id="pNote" placeholder="ملاحظة">
+        <button type="submit">حفظ</button>
+      </form>
+      <div id="payMsg" class="msg"></div>
+    </div>
+    <div class="card"><h2>الأقساط والديون</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>الاسم</th><th>القسط</th><th>الإجمالي</th><th>اتدفع</th><th>المتبقي</th><th></th></tr></thead>
+        <tbody id="cDebts"></tbody>
+      </table></div>
+    </div>
+    <div class="card"><h2>آخر التشغيلات</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>التاريخ</th><th>المصدر</th><th>الإيراد</th><th>العميل</th><th></th></tr></thead>
+        <tbody id="cRuns"></tbody>
+      </table></div>
+    </div>
+    <div class="card"><h2>آخر المصروفات</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr></thead>
+        <tbody id="cCosts"></tbody>
+      </table></div>
+    </div>
+  </section>
 </section>
 
 <script>
@@ -149,7 +234,8 @@ function showApp() {
 }
 
 function switchTab(name) {
-  ['bookings','users'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  ['bookings','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  if (name === 'car') loadCar();
   if (name === 'bookings') loadBookings();
   if (name === 'users') loadUsers();
 }
@@ -239,6 +325,64 @@ $('loginForm').addEventListener('submit', async (e) => {
 });
 
 $('logoutBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); me = null; showLogin(); };
+
+
+const SRC_AR = { direct:'مباشر', uber:'Uber', offline:'Offline', airport:'مطار', tour:'تور' };
+let carDebts = [], carPays = [];
+async function postCar(table, body) { return api('/api/car/' + table, { method: 'POST', body }); }
+async function delCar(table, id) { if (!confirm('تمسح؟')) return; await api(`/api/car/${table}/${id}`, { method: 'DELETE' }); loadCar(); }
+
+async function loadCar() {
+  const year = $('cYear').value || new Date().getFullYear();
+  const [sum, runs, costs, debts, pays, cfg] = await Promise.all([
+    api('/api/car/summary?year=' + year), api('/api/car/car_runs'), api('/api/car/car_costs'),
+    api('/api/car/car_debts'), api('/api/car/car_payments'), api('/api/car/config'),
+  ]);
+  carDebts = debts; carPays = pays;
+  const kpi = (l, v, c='') => `<div class="card" style="flex:1 1 150px;margin:0"><div class="muted">${l}</div><b style="font-size:18px" class="${c}">${money(v)}</b></div>`;
+  $('cKpis').innerHTML = kpi('إجمالي الإيراد', sum.totals.rev) + kpi('إجمالي البنزين', sum.totals.fuel)
+    + kpi('مصاريف تانية', sum.totals.other) + kpi('الصافي', sum.totals.net)
+    + kpi('المصروف الأحمر', sum.red) + kpi('المتبقي (الأخضر)', sum.green, sum.green < 0 ? 'bad' : 'ok');
+  $('cMonths').innerHTML = sum.months.map((m) => `<tr>
+    <td>${esc(m.month)}</td><td>${m.runs}</td><td>${money(m.rev)}</td><td>${money(m.fuel)}</td>
+    <td>${money(m.other)}</td><td><b>${money(m.net)}</b></td><td>${money(m.maint)}</td></tr>`).join('');
+  $('cfgExpense').value = cfg.expense || 0; $('cfgBase').value = cfg.base_date || ''; $('cfgTarget').value = cfg.target || 60000;
+  $('pDebt').innerHTML = debts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('') || '<option value="">ضيف قسط الأول</option>';
+  $('cDebts').innerHTML = debts.map((d) => {
+    const paid = pays.filter((p) => p.debt_id === d.id).reduce((s, p) => s + Number(p.amount || 0), 0);
+    const total = Number(d.total || 0) || (Number(d.count || 0) * Number(d.monthly || 0));
+    return `<tr><td>${esc(d.name)}</td><td>${money(d.monthly)}</td><td>${money(total)}</td><td>${money(paid)}</td>
+      <td>${total ? money(Math.max(0, total - paid)) : '-'}</td><td><button class="danger" data-dd="${d.id}">حذف</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">مفيش أقساط لسه</td></tr>';
+  $('cRuns').innerHTML = runs.slice(0, 30).map((r) => `<tr><td>${esc(r.run_date)}</td><td>${esc(SRC_AR[r.source] || r.source)}</td>
+    <td>${money(r.price)}</td><td>${esc(r.customer)}</td><td><button class="danger" data-dr="${r.id}">حذف</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">مفيش تشغيلات</td></tr>';
+  $('cCosts').innerHTML = costs.slice(0, 30).map((c) => `<tr><td>${esc(c.cost_date)}</td><td>${esc(c.category)}</td>
+    <td>${money(c.amount)}</td><td>${esc(c.note)}</td><td><button class="danger" data-dc="${c.id}">حذف</button></td></tr>`).join('');
+  document.querySelectorAll('[data-dd]').forEach((b) => b.onclick = () => delCar('car_debts', b.dataset.dd));
+  document.querySelectorAll('[data-dr]').forEach((b) => b.onclick = () => delCar('car_runs', b.dataset.dr));
+  document.querySelectorAll('[data-dc]').forEach((b) => b.onclick = () => delCar('car_costs', b.dataset.dc));
+}
+
+$('cLoad').onclick = () => loadCar().catch((e) => alert(e.message));
+$('cYear').value = new Date().getFullYear();
+
+function formMsg(id, ok, text) { $(id).className = 'msg ' + (ok ? 'ok' : 'bad'); $(id).textContent = text; }
+async function submitCar(e, fn, msgId) {
+  e.preventDefault();
+  try { await fn(); formMsg(msgId, true, 'اتحفظ'); e.target.reset(); loadCar(); }
+  catch (err) { formMsg(msgId, false, err.message); }
+}
+$('cfgForm').addEventListener('submit', (e) => submitCar(e, () => api('/api/car/config', { method: 'POST', body: {
+  expense: $('cfgExpense').value, base_date: $('cfgBase').value, target: $('cfgTarget').value } }), 'cfgMsg'));
+$('runForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_runs', {
+  run_date: $('rDate').value, price: $('rPrice').value, source: $('rSource').value, km: $('rKm').value, customer: $('rCustomer').value }), 'runMsg'));
+$('costForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_costs', {
+  cost_date: $('kDate').value, category: $('kCat').value, amount: $('kAmount').value, note: $('kNote').value }), 'costMsg'));
+$('debtForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_debts', {
+  name: $('dName').value, kind: $('dKind').value, monthly: $('dMonthly').value, count: $('dCount').value,
+  total: $('dTotal').value, due_day: $('dDue').value }), 'debtMsg'));
+$('payForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_payments', {
+  debt_id: $('pDebt').value, pay_date: $('pDate').value, amount: $('pAmount').value, note: $('pNote').value }), 'payMsg'));
 
 async function boot() {
   try { me = await api('/api/me'); showApp(); }

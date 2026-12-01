@@ -16,6 +16,51 @@ const SESSION_MS = 1000 * 60 * 60 * 12;
 const ROLES = ['admin', 'manager', 'accountant', 'staff'];
 const WRITE_BOOKINGS = ['admin', 'manager', 'staff'];
 
+const CAR_TABLES = {
+  car_runs: { cols: ['run_date','run_time','source','rkind','company','customer','from_place','to_place','price','km'], order: 'run_date.desc' },
+  car_costs: { cols: ['cost_date','category','amount','note'], order: 'cost_date.desc' },
+  car_debts: { cols: ['name','kind','monthly','count','total','due_day','note'], order: 'created_at.asc' },
+  car_payments: { cols: ['debt_id','pay_date','amount','note'], order: 'pay_date.desc' },
+};
+const NUMERIC = new Set(['price','km','amount','monthly','count','total','due_day']);
+
+async function getConfig() {
+  const rows = await sb('GET', 'car_config', { query: '?id=eq.main&select=*' });
+  return rows[0] || { id: 'main', expense: 0, target: 60000, base_date: '2026-11-30' };
+}
+
+async function carSummary(year) {
+  const y = String(year);
+  const [runs, costs, pays, cfg] = await Promise.all([
+    sb('GET', 'car_runs', { query: '?select=run_date,price' }),
+    sb('GET', 'car_costs', { query: '?select=cost_date,category,amount' }),
+    sb('GET', 'car_payments', { query: '?select=pay_date,amount' }),
+    getConfig(),
+  ]);
+  const sum = (arr, f) => arr.reduce((s, x) => s + Number(f(x) || 0), 0);
+  const months = [];
+  for (let i = 1; i <= 12; i++) {
+    const m = `${y}-${String(i).padStart(2, '0')}`;
+    const rs = runs.filter((r) => String(r.run_date).startsWith(m));
+    const cs = costs.filter((c) => String(c.cost_date).startsWith(m));
+    const rev = sum(rs, (r) => r.price);
+    const fuel = sum(cs.filter((c) => c.category === 'بنزين'), (c) => c.amount);
+    const other = sum(cs.filter((c) => c.category !== 'بنزين' && c.category !== 'صيانة'), (c) => c.amount);
+    const maint = sum(cs.filter((c) => c.category === 'صيانة'), (c) => c.amount);
+    months.push({ month: m, runs: rs.length, rev, fuel, other, net: rev - fuel - other, maint });
+  }
+  const totals = {
+    rev: sum(months, (x) => x.rev), fuel: sum(months, (x) => x.fuel),
+    other: sum(months, (x) => x.other), net: sum(months, (x) => x.net),
+  };
+  const base = String(cfg.base_date || '2026-11-30');
+  const maintNew = sum(costs.filter((c) => c.category === 'صيانة' && String(c.cost_date) > base), (c) => c.amount);
+  const paidNew = sum(pays.filter((p) => String(p.pay_date) > base), (p) => p.amount);
+  const expense = Number(cfg.expense || 0);
+  const red = expense + maintNew + paidNew;
+  return { year: y, months, totals, expense, maintNew, paidNew, red, green: totals.net - red, config: cfg };
+}
+
 if (!SB_URL || !SB_KEY || !SECRET) {
   console.warn('تنبيه: لازم تضبط SUPABASE_URL و SUPABASE_SERVICE_KEY و SESSION_SECRET في إعدادات Render');
 }
@@ -211,6 +256,40 @@ async function handleApi(req, res, url) {
     }
   }
 
+  if (p.startsWith('/api/car/')) {
+    if (me.role !== 'admin') return send(res, 403, { error: 'للأدمن بس' });
+    const parts = p.split('/').filter(Boolean);
+    const what = parts[2];
+    const id = parts[3];
+    if (what === 'summary' && method === 'GET') {
+      return send(res, 200, await carSummary(url.searchParams.get('year') || new Date().getFullYear()));
+    }
+    if (what === 'config') {
+      if (method === 'GET') return send(res, 200, await getConfig());
+      if (method === 'POST') {
+        const b = await readBody(req);
+        const row = { id: 'main', expense: Number(b.expense) || 0, target: Number(b.target) || 60000, base_date: b.base_date || '2026-11-30' };
+        await sb('POST', 'car_config', { body: row, prefer: 'resolution=merge-duplicates,return=minimal' });
+        return send(res, 200, { ok: true });
+      }
+    }
+    const spec = CAR_TABLES[what];
+    if (!spec) return send(res, 404, { error: 'مش موجود' });
+    if (method === 'GET' && !id) {
+      return send(res, 200, await sb('GET', what, { query: `?select=*&order=${spec.order}&limit=2000` }));
+    }
+    if (method === 'POST' && !id) {
+      const b = await readBody(req);
+      const row = {};
+      for (const c of spec.cols) if (b[c] !== undefined && b[c] !== '') row[c] = NUMERIC.has(c) ? Number(b[c]) || 0 : b[c];
+      const rows = await sb('POST', what, { body: row, prefer: 'return=representation' });
+      return send(res, 201, rows[0]);
+    }
+    if (method === 'DELETE' && id && /^[0-9a-f-]{36}$/.test(id)) {
+      await sb('DELETE', what, { query: `?id=eq.${id}` });
+      return send(res, 200, { ok: true });
+    }
+  }
   return send(res, 404, { error: 'مش موجود' });
 }
 
