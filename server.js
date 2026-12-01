@@ -321,9 +321,22 @@ async function handleApi(req, res, url) {
     const what = parts[2];
     const id = parts[3];
     if (what === 'import' && method === 'POST') {
-      const [r1, r2] = await Promise.all([sb('GET', 'car_runs', { query: '?select=id&limit=1' }), sb('GET', 'car_costs', { query: '?select=id&limit=1' })]);
-      if (r1.length || r2.length) return send(res, 409, { error: 'فيه بيانات موجودة بالفعل، الاستيراد اتعمل قبل كده' });
-      return send(res, 200, await importCar(await readBody(req)));
+      const b = await readBody(req);
+      const out = {};
+      if (b.runs || b.costs || b.debts || b.payments) {
+        const [r1, r2] = await Promise.all([sb('GET', 'car_runs', { query: '?select=id&limit=1' }), sb('GET', 'car_costs', { query: '?select=id&limit=1' })]);
+        if (r1.length || r2.length) return send(res, 409, { error: 'فيه بيانات موجودة بالفعل، الاستيراد اتعمل قبل كده' });
+        Object.assign(out, await importCar(b));
+      }
+      if (Array.isArray(b.records)) {
+        const existing = await sb('GET', 'app_records', { query: '?select=col&limit=1' });
+        if (existing.length) return send(res, 409, { error: 'بيانات الرحلات والعربيات اتنقلت قبل كده' });
+        const rows = b.records
+          .filter((r) => REC_COLS.includes(r.col) && r.id)
+          .map((r) => ({ col: r.col, id: String(r.id), data: r.data || {}, updated_at: new Date().toISOString() }));
+        out.records = await insertChunks('app_records', rows);
+      }
+      return send(res, 200, out);
     }
     if (what === 'summary' && method === 'GET') {
       return send(res, 200, await carSummary(url.searchParams.get('year') || new Date().getFullYear()));
