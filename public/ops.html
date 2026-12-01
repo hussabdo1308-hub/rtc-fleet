@@ -915,7 +915,14 @@ async function carXlsx(){
 }
 
 const ONLY=new URLSearchParams(location.search).get('only');
-if(ONLY){ view=ONLY; const hd=document.querySelector('header.top'); if(hd) hd.hidden=true; document.body.style.paddingBottom='0'; }
+if(ONLY){ view=ONLY; document.body.style.paddingBottom='0'; }
+if(window.top!==window){
+  if(ONLY){ const hd=document.querySelector('header.top'); if(hd) hd.hidden=true; }
+}else{
+  const b=document.querySelector('.brand');
+  if(b) b.insertAdjacentHTML('beforeend','<a class="btn small" href="/" style="margin-inline-start:auto">رجوع للموقع</a>');
+  if(ONLY){ const t=document.getElementById('tabs'); if(t) t.hidden=true; }
+}
 
 init();
 </script>
