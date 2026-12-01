@@ -244,9 +244,9 @@ const TYPES={arrival:'استقبال مطار',departure:'توديع مطار',h
 const STATUS={new:'جديدة',confirmed:'مؤكدة',ongoing:'في الطريق',done:'تمت',cancelled:'ملغية'};
 const CATS=['بنزين','صيانة','غسيل','جراج وانتظار','رسوم مطار','بقشيش','سلفة','مرتبات','أخرى'];
 const VTYPES=['سيدان','ميني فان','ميني باص','باص','VIP'];
-const TABS=[['today','اليوم'],['bookings','الحجوزات'],['invoices','الفواتير'],['fleet','العربيات والسواقين'],['ledger','اليوميات'],['reports','التقارير']];
-const COLS=['trips','vehicles','drivers','ledger','invoices','costs'];
-const PRIV=['ledger','costs'],ADMIN_TABS=['ledger','reports','car'];
+const TABS=[['today','اليوم'],['bookings','الحجوزات'],['invoices','الفواتير'],['fleet','العربيات والسواقين'],['ledger','اليوميات'],['reports','التقارير'],['car','GS4 Max']];
+const COLS=['trips','vehicles','drivers','ledger','invoices','costs','carruns','carcosts','cardebts','carpays','carcfg'];
+const PRIV=['ledger','costs','carruns','carcosts','cardebts','carpays','carcfg'],ADMIN_TABS=['ledger','reports','car'];
 let isAdmin=true;
 const LS='nql_v1';
 
@@ -896,6 +896,9 @@ async function carXlsx(){
     toast('الملف جاهز');
   }catch(e){if(!(e&&e.code==='declined'))toast('التنزيل ماتمش، جرّب تاني')}
 }
+
+const ONLY=new URLSearchParams(location.search).get('only');
+if(ONLY){ view=ONLY; const hd=document.querySelector('header.top'); if(hd) hd.hidden=true; document.body.style.paddingBottom='0'; }
 
 init();
 </script>

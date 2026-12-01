@@ -22,8 +22,8 @@ const CAR_TABLES = {
   car_debts: { cols: ['name','kind','monthly','count','total','due_day','note'], order: 'created_at.asc' },
   car_payments: { cols: ['debt_id','pay_date','amount','note'], order: 'pay_date.desc' },
 };
-const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs'];
-const REC_ADMIN = ['ledger', 'costs'];
+const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg'];
+const REC_ADMIN = ['ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg'];
 const REC_WRITE_ROLES = ['admin', 'manager', 'staff'];
 const NUMERIC = new Set(['price','km','amount','monthly','count','total','due_day']);
 
@@ -329,12 +329,13 @@ async function handleApi(req, res, url) {
         Object.assign(out, await importCar(b));
       }
       if (Array.isArray(b.records)) {
-        const existing = await sb('GET', 'app_records', { query: '?select=col&limit=1' });
-        if (existing.length) return send(res, 409, { error: 'بيانات الرحلات والعربيات اتنقلت قبل كده' });
         const rows = b.records
           .filter((r) => REC_COLS.includes(r.col) && r.id)
           .map((r) => ({ col: r.col, id: String(r.id), data: r.data || {}, updated_at: new Date().toISOString() }));
-        out.records = await insertChunks('app_records', rows);
+        for (let i = 0; i < rows.length; i += 200) {
+          await sb('POST', 'app_records', { body: rows.slice(i, i + 200), prefer: 'resolution=merge-duplicates,return=minimal' });
+        }
+        out.records = rows.length;
       }
       return send(res, 200, out);
     }
