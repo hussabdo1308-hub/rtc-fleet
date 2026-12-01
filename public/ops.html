@@ -7,7 +7,11 @@
   const rid=()=> (crypto.randomUUID ? crypto.randomUUID() : 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
   async function call(method,url,body){
     const r=await fetch(url,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
-    if(r.status===401){ (window.top||window).location.href='/'; throw Object.assign(new Error('login'),{code:'unauthenticated'}); }
+    if(r.status===401){
+      if(window.top===window){ location.href='/'; }
+      else { const s=document.getElementById('sync'); if(s) s.textContent='سجل دخول من الصفحة الرئيسية'; }
+      throw Object.assign(new Error('login'),{code:'unauthenticated'});
+    }
     const j=await r.json().catch(()=>({}));
     if(!r.ok){ const e=new Error(j.error||'error'); e.code=r.status===403?'permission-denied':'error'; throw e; }
     return j;

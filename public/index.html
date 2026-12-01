@@ -87,7 +87,7 @@
 
   <section id="tab-bookings">
     <a class="mobile-only" href="/ops.html" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px">فتح يوميات النقل</a>
-    <iframe class="desk-only" src="/ops.html" title="يوميات النقل السياحي" style="width:100%;height:calc(100dvh - 170px);min-height:560px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe class="desk-only" data-src="/ops.html" title="يوميات النقل السياحي" style="width:100%;height:calc(100dvh - 170px);min-height:560px;border:0;border-radius:12px;background:transparent"></iframe>
   </section>
 
   <section id="tab-users" class="hidden">
@@ -127,7 +127,7 @@
       <div id="impMsg" class="msg"></div>
     </div>
     <a class="mobile-only" href="/ops.html?only=car" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px;margin-top:12px">فتح GS4 Max</a>
-    <iframe id="carFrame" class="desk-only" src="/ops.html?only=car" title="GS4 Max" style="width:100%;height:calc(100dvh - 230px);min-height:600px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe id="carFrame" class="desk-only" data-src="/ops.html?only=car" title="GS4 Max" style="width:100%;height:calc(100dvh - 230px);min-height:600px;border:0;border-radius:12px;background:transparent"></iframe>
   </section>
 </section>
 
@@ -150,6 +150,7 @@ const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDig
 
 function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
 function showApp() {
+  document.querySelectorAll('iframe[data-src]').forEach((f) => { if (!f.getAttribute('src')) f.src = f.dataset.src; });
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('whoami').textContent = `${me.full_name || me.username} · ${ROLE_AR[me.role]}`;
   document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
