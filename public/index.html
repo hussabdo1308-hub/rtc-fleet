@@ -39,7 +39,10 @@
   .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px; flex-wrap:wrap; }
   .muted { color:#888; font-size:12px; }
   @media (max-width:520px) { th, td { font-size:13px; padding:6px; } }
+  html, body { overscroll-behavior-y: none; }
   #loginForm > * { flex:0 0 auto !important; }
+  #installBox { margin-top:14px; font-size:14px; color:var(--muted,#888); }
+  #installBtn { margin-top:8px; width:100%; padding:12px; font-size:16px; font-weight:700; }
   #loginForm input { width:100%; padding:12px; }
   #loginForm button { width:100%; padding:13px; font-size:17px; font-weight:700; }
   @media (max-width:700px){ .desk-only{display:none!important} }
@@ -51,11 +54,15 @@
 <section id="login" class="card hidden" style="max-width:380px;margin:24px auto;text-align:center;padding:22px"><img src="/logo.png" alt="R.T.C" style="height:96px;width:auto;margin-bottom:6px">
   <h1>تسجيل الدخول</h1>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
-    <input id="lu" placeholder="اليوزر نيم" autocomplete="username" required>
+    <input id="lu" placeholder="اليوزر نيم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password" required>
     <button type="submit">دخول</button>
     <div id="loginMsg" class="msg bad"></div>
   </form>
+  <div id="installBox">
+    <button id="installBtn" class="hidden" type="button">تثبيت التطبيق على الموبايل</button>
+    <div id="iosHint" class="hidden">عشان تنزّل التطبيق على الآيفون: اضغط زرار المشاركة <b>⬆</b> تحت، واختار <b>Add to Home Screen</b>.</div>
+  </div>
 </section>
 
 <section id="app" class="hidden">
@@ -221,6 +228,12 @@ $('impBtn').onclick = async () => {
     const fr = $('carFrame'); fr.src = fr.src;
   } catch (e) { formMsg('impMsg', false, e.message); }
 };
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hidden'); });
+$('installBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; $('installBtn').classList.add('hidden'); };
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('iosHint').classList.remove('hidden');
 
 async function boot() {
   try { me = await api('/api/me'); showApp(); }
