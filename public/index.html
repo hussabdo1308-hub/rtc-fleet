@@ -143,6 +143,11 @@
       </form>
       <div id="cfgMsg" class="msg"></div>
     </div>
+    <div class="card"><h2>استيراد بيانات الشيت</h2>
+      <p class="muted">اختار ملف gs4-import.json، والاستيراد بيتعمل مرة واحدة بس.</p>
+      <div class="row"><input type="file" id="impFile" accept="application/json"><button id="impBtn">استيراد</button></div>
+      <div id="impMsg" class="msg"></div>
+    </div>
     <div class="card"><h2>تشغيلة جديدة</h2>
       <form id="runForm" class="row">
         <input id="rDate" type="date" required>
@@ -383,6 +388,17 @@ $('debtForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_
   total: $('dTotal').value, due_day: $('dDue').value }), 'debtMsg'));
 $('payForm').addEventListener('submit', (e) => submitCar(e, () => postCar('car_payments', {
   debt_id: $('pDebt').value, pay_date: $('pDate').value, amount: $('pAmount').value, note: $('pNote').value }), 'payMsg'));
+
+$('impBtn').onclick = async () => {
+  const f = $('impFile').files[0];
+  if (!f) { formMsg('impMsg', false, 'اختار الملف الأول'); return; }
+  try {
+    const data = JSON.parse(await f.text());
+    const r = await api('/api/car/import', { method: 'POST', body: data });
+    formMsg('impMsg', true, `اتستورد: ${r.runs} تشغيلة، ${r.costs} مصروف، ${r.debts} قسط/دين، ${r.payments} دفعة`);
+    loadCar();
+  } catch (e) { formMsg('impMsg', false, e.message); }
+};
 
 async function boot() {
   try { me = await api('/api/me'); showApp(); }

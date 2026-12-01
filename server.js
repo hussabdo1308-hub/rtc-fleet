@@ -29,6 +29,34 @@ async function getConfig() {
   return rows[0] || { id: 'main', expense: 0, target: 60000, base_date: '2026-11-30' };
 }
 
+async function insertChunks(table, rows) {
+  for (let i = 0; i < rows.length; i += 200) {
+    await sb('POST', table, { body: rows.slice(i, i + 200), prefer: 'return=minimal' });
+  }
+  return rows.length;
+}
+
+async function importCar(d) {
+  const runs = (d.runs || []).map((r) => ({ ...r }));
+  const costs = (d.costs || []).map((c) => ({ ...c }));
+  const runCount = await insertChunks('car_runs', runs);
+  const costCount = await insertChunks('car_costs', costs);
+  const idMap = {};
+  for (const debt of d.debts || []) {
+    const row = {
+      name: debt.name, kind: debt.kind || 'installment', monthly: debt.monthly || 0,
+      count: debt.count || 0, total: debt.total || 0, due_day: debt.due_day || null, note: debt.note || null,
+    };
+    const rows = await sb('POST', 'car_debts', { body: row, prefer: 'return=representation' });
+    idMap[debt.old_id] = rows[0].id;
+  }
+  const pays = (d.payments || []).map((p) => ({
+    debt_id: idMap[p.debt_old_id], pay_date: p.pay_date, amount: p.amount || 0, note: p.note || null,
+  })).filter((p) => p.debt_id);
+  const payCount = await insertChunks('car_payments', pays);
+  return { runs: runCount, costs: costCount, debts: Object.keys(idMap).length, payments: payCount };
+}
+
 async function carSummary(year) {
   const y = String(year);
   const [runs, costs, pays, cfg] = await Promise.all([
@@ -261,6 +289,11 @@ async function handleApi(req, res, url) {
     const parts = p.split('/').filter(Boolean);
     const what = parts[2];
     const id = parts[3];
+    if (what === 'import' && method === 'POST') {
+      const [r1, r2] = await Promise.all([sb('GET', 'car_runs', { query: '?select=id&limit=1' }), sb('GET', 'car_costs', { query: '?select=id&limit=1' })]);
+      if (r1.length || r2.length) return send(res, 409, { error: 'فيه بيانات موجودة بالفعل، الاستيراد اتعمل قبل كده' });
+      return send(res, 200, await importCar(await readBody(req)));
+    }
     if (what === 'summary' && method === 'GET') {
       return send(res, 200, await carSummary(url.searchParams.get('year') || new Date().getFullYear()));
     }
