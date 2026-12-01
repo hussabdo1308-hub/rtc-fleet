@@ -22,6 +22,9 @@ const CAR_TABLES = {
   car_debts: { cols: ['name','kind','monthly','count','total','due_day','note'], order: 'created_at.asc' },
   car_payments: { cols: ['debt_id','pay_date','amount','note'], order: 'pay_date.desc' },
 };
+const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs'];
+const REC_ADMIN = ['ledger', 'costs'];
+const REC_WRITE_ROLES = ['admin', 'manager', 'staff'];
 const NUMERIC = new Set(['price','km','amount','monthly','count','total','due_day']);
 
 async function getConfig() {
@@ -284,6 +287,34 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // Generic records for the ops app (ops.html): trips, vehicles, drivers, invoices, ledger, costs
+  if (p.startsWith('/api/rec/')) {
+    const parts = p.split('/');
+    const col = parts[3];
+    const id = parts[4] ? decodeURIComponent(parts[4]) : null;
+    if (!REC_COLS.includes(col)) return send(res, 404, { error: 'مش موجود' });
+    if (REC_ADMIN.includes(col) && me.role !== 'admin') return send(res, 403, { error: 'للأدمن بس' });
+    if (method === 'GET' && !id) {
+      const rows = await sb('GET', 'app_records', { query: `?col=eq.${col}&select=id,data&limit=5000` });
+      return send(res, 200, rows);
+    }
+    const canWrite = me.role === 'admin' || (REC_WRITE_ROLES.includes(me.role) && !REC_ADMIN.includes(col));
+    if (!canWrite) return send(res, 403, { error: 'مش مسموحلك تعدّل هنا' });
+    if (method === 'PUT' && id) {
+      const b = await readBody(req);
+      await sb('POST', 'app_records', {
+        body: { col, id, data: b.data || {}, updated_at: new Date().toISOString() },
+        prefer: 'resolution=merge-duplicates,return=minimal',
+      });
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'DELETE' && id) {
+      await sb('DELETE', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}` });
+      return send(res, 200, { ok: true });
+    }
+    return send(res, 404, { error: 'مش موجود' });
+  }
+
   if (p.startsWith('/api/car/')) {
     if (me.role !== 'admin') return send(res, 403, { error: 'للأدمن بس' });
     const parts = p.split('/').filter(Boolean);
@@ -332,6 +363,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const html = await readFile(path.join(here, 'public', 'index.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
+    if (url.pathname === '/ops.html') {
+      const html = await readFile(path.join(here, 'public', 'ops.html'));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
     }
