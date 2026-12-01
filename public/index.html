@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RTC Fleet</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#00897b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="R.T.C">
 <style>
   :root { --bg:#f6f7f9; --fg:#1d2330; --card:#fff; --line:#e2e5ea; --accent:#1f6feb; --bad:#c0392b; --ok:#1e8e4e; }
   @media (prefers-color-scheme: dark) {
@@ -14,7 +20,8 @@
   h1 { font-size:20px; margin:0 0 12px; }
   h2 { font-size:16px; margin:0 0 10px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  input, select, button { font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  input, select, textarea, button { touch-action:manipulation; }
+  input, select, textarea, button { font:inherit; font-size:16px; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
   button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
   button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
   button.danger { background:var(--bad); }
@@ -36,7 +43,7 @@
 </head>
 <body>
 
-<section id="login" class="card hidden" style="max-width:380px;margin:40px auto">
+<section id="login" class="card hidden" style="max-width:380px;margin:40px auto;text-align:center"><img src="/logo.png" alt="R.T.C" style="height:110px;width:auto;margin-bottom:8px">
   <h1>تسجيل الدخول</h1>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch">
     <input id="lu" placeholder="اليوزر نيم" autocomplete="username" required>
@@ -48,7 +55,7 @@
 
 <section id="app" class="hidden">
   <div class="top">
-    <h1>Road Trip · إدارة الأسطول</h1>
+    <div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="R.T.C" style="height:40px;width:auto"><h1>Road Trip · إدارة الأسطول</h1></div>
     <div class="row" style="flex:0 0 auto">
       <span id="whoami" class="muted"></span>
       <button class="ghost" id="logoutBtn">خروج</button>
@@ -62,7 +69,7 @@
   </div>
 
   <section id="tab-bookings">
-    <iframe src="/ops.html" title="يوميات النقل السياحي" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe src="/ops.html" title="يوميات النقل السياحي" style="width:100%;height:calc(100dvh - 170px);min-height:560px;border:0;border-radius:12px;background:transparent"></iframe>
   </section>
 
   <section id="tab-users" class="hidden">
@@ -101,7 +108,7 @@
       <div class="row"><input type="file" id="impFile" accept="application/json"><button id="impBtn">استيراد</button></div>
       <div id="impMsg" class="msg"></div>
     </div>
-    <iframe id="carFrame" src="/ops.html?only=car" title="GS4 Max" style="width:100%;height:calc(100vh - 230px);min-height:600px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe id="carFrame" src="/ops.html?only=car" title="GS4 Max" style="width:100%;height:calc(100dvh - 230px);min-height:600px;border:0;border-radius:12px;background:transparent"></iframe>
   </section>
 </section>
 

@@ -380,6 +380,18 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
     }
+    const STATIC = { '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    const ext = path.extname(url.pathname);
+    if (STATIC[ext] && !url.pathname.includes('..')) {
+      try {
+        const file = await readFile(path.join(here, 'public', url.pathname));
+        res.writeHead(200, { 'Content-Type': STATIC[ext], 'Cache-Control': 'public, max-age=3600' });
+        return res.end(file);
+      } catch {
+        res.writeHead(404);
+        return res.end('Not found');
+      }
+    }
     if (url.pathname === '/ops.html') {
       const html = await readFile(path.join(here, 'public', 'ops.html'));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

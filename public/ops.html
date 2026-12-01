@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#00897b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="R.T.C"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <script>
 /* Shim: يخلي الـ Artifact يشتغل على سيرفر الموقع بدل Claude db. */
 (function(){
@@ -17,10 +17,23 @@
     const snap={docs:list.map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:false}};
     (subs[col]||[]).forEach(s=>{ try{ s.cb(snap); }catch(e){ console.error(e); } });
   }
+  const lastJ={}, pend={};
+  const busy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
   async function refresh(col){
-    try{ cache[col]=await call('GET','/api/rec/'+col); emit(col); }
+    try{
+      const rows=await call('GET','/api/rec/'+col);
+      const j=JSON.stringify(rows);
+      if(j===lastJ[col]) return;
+      lastJ[col]=j; cache[col]=rows;
+      if(busy()){ pend[col]=true; return; }
+      emit(col);
+    }
     catch(e){ (subs[col]||[]).forEach(s=>{ if(s.err) s.err(e); }); }
   }
+  document.addEventListener('focusout',()=>setTimeout(()=>{
+    if(busy()) return;
+    for(const c in pend){ if(pend[c]){ pend[c]=false; emit(c); } }
+  },200));
   function docRef(col,id){
     const url='/api/rec/'+col+'/'+enc(id);
     return {
@@ -182,7 +195,7 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
 .pwrap{overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
 .lrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 .paper{background:#fff;color:#1a202c;width:794px;min-height:1118px;padding:48px 52px;font-family:Arial,Helvetica,'Cairo',sans-serif;font-size:14px;line-height:1.45;direction:ltr;text-align:left}
-.paper *{box-sizing:border-box}
+.paper *{box-sizing:border-box}input,select,textarea{font-size:16px!important}.tabs,.sheet,.tablewrap{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.sheet,.ov{transform:translateZ(0);backface-visibility:hidden}button{touch-action:manipulation}
 .paper .u{unicode-bidi:plaintext}
 .paper .ph{display:grid;grid-template-columns:1fr 130px 1fr;align-items:start;gap:14px}
 .paper .co{color:#2b6cb0;font-weight:700;font-size:19px;line-height:1.35}
@@ -222,7 +235,7 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
 
 <div class="app" dir="rtl" lang="ar" id="app">
   <header class="top">
-    <div class="brand"><h1>يوميات النقل السياحي</h1><span id="sync" class="sync"></span></div>
+    <div class="brand"><div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="R.T.C" style="height:40px;width:auto"><h1>يوميات النقل السياحي</h1></div><span id="sync" class="sync"></span></div>
     <nav class="tabs" id="tabs"></nav>
   </header>
   <div id="banner"></div>
