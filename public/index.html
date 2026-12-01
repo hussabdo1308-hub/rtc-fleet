@@ -39,15 +39,18 @@
   .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px; flex-wrap:wrap; }
   .muted { color:#888; font-size:12px; }
   @media (max-width:520px) { th, td { font-size:13px; padding:6px; } }
+  #loginForm > * { flex:0 0 auto !important; }
+  #loginForm input { width:100%; padding:12px; }
+  #loginForm button { width:100%; padding:13px; font-size:17px; font-weight:700; }
   @media (max-width:700px){ .desk-only{display:none!important} }
   @media (min-width:701px){ .mobile-only{display:none!important} }
 </style>
 </head>
 <body>
 
-<section id="login" class="card hidden" style="max-width:380px;margin:40px auto;text-align:center"><img src="/logo.png" alt="R.T.C" style="height:110px;width:auto;margin-bottom:8px">
+<section id="login" class="card hidden" style="max-width:380px;margin:24px auto;text-align:center;padding:22px"><img src="/logo.png" alt="R.T.C" style="height:96px;width:auto;margin-bottom:6px">
   <h1>تسجيل الدخول</h1>
-  <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch">
+  <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
     <input id="lu" placeholder="اليوزر نيم" autocomplete="username" required>
     <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password" required>
     <button type="submit">دخول</button>
