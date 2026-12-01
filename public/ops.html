@@ -569,7 +569,8 @@ document.addEventListener('click',e=>{
     case'del-debt':del('cardebts','اتحذف البند',async()=>{for(const p of state.carpays.filter(x=>x.debtId===id))await remove('carpays',p.id)});break;
     case'car-xlsx':carXlsx();break;
     case'car-view':carYear=!carYear;render();break;
-    case'car-goto':e.preventDefault();month=b.dataset.m;carYear=false;render();break;
+    case'car-goto':e.preventDefault();month=b.dataset.m;carYear=false;carDay=null;render();break;
+    case'car-allmonth':carDay=null;render();break;
     case'copy-day':copyDay();break;
     case'demo':guard(loadDemo);break;
   }
@@ -578,7 +579,8 @@ document.addEventListener('change',e=>{
   const s=e.target.closest('select[data-assign]');
   if(s){const t=byId('trips',s.dataset.id);guard(()=>save('trips',{...t,[s.dataset.assign]:s.value}));return}
   if(e.target.id==='fs'){fStatus=e.target.value;$('#list').innerHTML=listBookings()}
-  if(e.target.id==='mon'&&e.target.value){month=e.target.value;render()}
+  if(e.target.id==='mon'&&e.target.value){month=e.target.value;carDay=null;render()}
+  if(e.target.id==='cday'){carDay=e.target.value||null;if(carDay)month=carDay.slice(0,7);render()}
   if(e.target.id==='gy'&&e.target.value){month=e.target.value+month.slice(4);render()}
   if(e.target.id==='gt'||e.target.id==='gx'){const c=carCfg(),v=num(e.target.value),t=e.target.id==='gt';guard(()=>save('carcfg',{...c,id:'main',target:t?(v||60000):(num(c.target)||60000),expense:t?num(c.expense):v}))}
 });
@@ -779,10 +781,11 @@ function debtStat(d){
   const cnt=num(d.count),tot2=total||(cnt&&num(d.monthly)?cnt*num(d.monthly):0);
   return{d,paid,total:tot2,cnt,remain:tot2?Math.max(0,tot2-paid):null,last:pays.map(p=>p.date||'').sort().pop()||'',n:pays.length};
 }
+const inCar=a=>inMonth(a).filter(x=>!carDay||x.date===carDay);
 function carData(){
-  const runs=inMonth(state.carruns).sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
-  const costs=inMonth(state.carcosts).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const pays=inMonth(state.carpays).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const runs=inCar(state.carruns).sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
+  const costs=inCar(state.carcosts).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const pays=inCar(state.carpays).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const rev=sumBy(runs,'price'),exp=sumBy(costs,'amount'),maint=sumBy(costs.filter(c=>c.category==='صيانة'),'amount'),km=sumBy(runs,'km'),paid=sumBy(pays,'amount');
   const grp=(keyFn,labels,dflt)=>{const m={};runs.forEach(r=>{const k=keyFn(r)||dflt,g=(m[k]=m[k]||{name:labels[k]||k,n:0,rev:0});g.n++;g.rev+=num(r.price)});return Object.values(m).sort((a,b)=>b.rev-a.rev)};
   const cats={};costs.forEach(c=>{const k=c.category||'مصاريف تانية';cats[k]=(cats[k]||0)+num(c.amount)});
@@ -798,6 +801,7 @@ function debtParts(d){
   return{dt,pl};
 }
 let carYear=false;
+let carDay=null;
 const carCfg=()=>byId('carcfg','main')||{};
 function carTarget(){return num(carCfg().target)||60000}
 function vCarYear(){
@@ -838,7 +842,7 @@ function vCar(){
   const ct=d.byCat.length?`<div class="tablewrap"><table><tr><th>البند</th><th>المبلغ</th><th>% من المصروفات</th></tr>${d.byCat.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${fmt(v)}</td><td>${d.exp?Math.round(v/d.exp*100):0}%</td></tr>`).join('')}</table></div>`:'<div class="empty">مفيش مصروفات في الشهر ده</div>';
   const rl=d.runs.length?d.runs.map(r=>`<div class="row"><div class="grow"><b>${dmy(r.date)}${r.time?' '+esc(r.time):''}</b> <span class="chip">${SRC[r.source]||SRC.direct}</span> <span class="chip st-new">${RKIND[r.rkind]||RKIND.unknown}</span><small>${[r.company,r.customer].filter(Boolean).map(esc).join(' · ')}${(r.from||r.to)?' · '+esc(r.from||'-')+' ← '+esc(r.to||'-'):''}${num(r.km)?' · '+fmt(num(r.km))+' كم':''}</small></div><span class="amt in">${fmt(num(r.price))}</span><button class="btn small w" data-act="edit-run" data-id="${r.id}">تعديل</button></div>`).join(''):'<div class="empty">مفيش تشغيلات. سجّل أول تشغيلة.</div>';
   const cl=d.costs.length?d.costs.map(c=>`<div class="row"><div class="grow"><b>${dmy(c.date)}</b> <span class="chip">${esc(c.category||'')}</span><small>${esc(c.note||'')}</small></div><span class="amt out">-${fmt(num(c.amount))}</span><button class="btn small w" data-act="edit-cost" data-id="${c.id}">تعديل</button></div>`).join(''):'<div class="empty">مفيش مصروفات. سجّل بنزين أو صيانة أو كروت أو باركينج.</div>';
-  return `<div class="bar"><h2>${CAR_NAME} · ${monthName(month)}</h2><div class="actions"><input type="month" id="mon" class="search" style="width:auto" value="${month}" aria-label="الشهر"><button class="btn primary w" data-act="new-run">+ تشغيلة</button><button class="btn w" data-act="new-cost">+ مصروف</button><button class="btn" data-act="car-view">داشبورد السنة</button><button class="btn" data-act="car-xlsx">تنزيل Excel</button></div></div>
+  return `<div class="bar"><h2>${CAR_NAME} · ${carDay?dmy(carDay):monthName(month)}</h2><div class="actions"><input type="month" id="mon" class="search" style="width:auto" value="${month}" aria-label="الشهر"><input type="date" id="cday" class="search" style="width:auto" value="${carDay||''}" aria-label="اليوم">${carDay?'<button class="btn" data-act="car-allmonth">كل الشهر</button>':''}<button class="btn primary w" data-act="new-run">+ تشغيلة</button><button class="btn w" data-act="new-cost">+ مصروف</button><button class="btn" data-act="car-view">داشبورد السنة</button><button class="btn" data-act="car-xlsx">تنزيل Excel</button></div></div>
   <div class="kpis">${kp.map(([l,v,c])=>`<div class="kpi ${c}"><span>${l}</span><b${c==='net'&&d.net<0?' class="neg"':''}>${v}</b></div>`).join('')}</div>
   <div class="two"><section class="panel"><h3>حسب مصدر الشغل</h3>${tb(d.bySrc,'المصدر')}</section><section class="panel"><h3>حسب نوع التشغيل</h3>${tb(d.byKind,'النوع')}</section></div>
   <section class="panel"><h3>مصروفات التشغيل حسب البند</h3>${ct}</section>
