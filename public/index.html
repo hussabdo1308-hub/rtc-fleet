@@ -8,6 +8,8 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#00897b">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="R.T.C">
 <style>
@@ -39,7 +41,10 @@
   .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px; flex-wrap:wrap; }
   .muted { color:#888; font-size:12px; }
   @media (max-width:520px) { th, td { font-size:13px; padding:6px; } }
-  html, body { overscroll-behavior-y: none; }
+  html, body { overscroll-behavior-y: none; -webkit-text-size-adjust:100%; min-height:100%; }
+  html { color-scheme: light dark; }
+  input, textarea { -webkit-appearance:none; appearance:none; border-radius:8px; }
+  #login { will-change: auto; }
   #loginForm > * { flex:0 0 auto !important; }
   #installBox { margin-top:14px; font-size:14px; color:var(--muted,#888); }
   #installBtn { margin-top:8px; width:100%; padding:12px; font-size:16px; font-weight:700; }
