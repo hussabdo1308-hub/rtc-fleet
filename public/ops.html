@@ -718,8 +718,18 @@ function vInvoices(){
   return head+`<div class="panel"><div class="rows">${list.map(i=>`<div class="row"><div class="grow"><b>${esc(i.no)}</b> <span class="chip ${i.status==='Paid'?'st-done':i.status==='Cancelled'?'st-cancelled':'st-new'}">${esc(i.status)}</span><small>${esc(i.customer)} · ${dmy(i.date)}</small></div><span class="amt">${money(i.total||0,i.currency)}</span><button class="btn small" data-act="show-inv" data-id="${i.id}">عرض / PDF</button></div>`).join('')}</div></div>`;
 }
 
+function saveFile(filename,data,type){
+  if(dl) return dl.save({filename,data});
+  const blob=new Blob([data],{type:type||'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;a.rel='noopener';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},4000);
+  return Promise.resolve();
+}
+const PDF_MIME='application/pdf',XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 async function makePdf(html,filename){
-  if(!dl){toast('التنزيل مش متاح هنا');return}
   if(!window.html2canvas||!window.jspdf){toast('مكتبة الـ PDF ماتحمّلتش، حدّث الصفحة وجرّب تاني');return}
   toast('بيجهّز الملف...');
   const host=document.createElement('div');
@@ -739,7 +749,7 @@ async function makePdf(html,filename){
       pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/cv.width);
       y+=h;
     }
-    await dl.save({filename,data:pdf.output('arraybuffer')});
+    await saveFile(filename,pdf.output('arraybuffer'),PDF_MIME);
     toast('الملف جاهز');
   }catch(e){if(!(e&&e.code==='declined'))toast('التنزيل ماتمش، جرّب تاني')}
   finally{host.remove()}
@@ -764,7 +774,6 @@ function reportPaperHtml(){
     <h3>مبالغ متأخرة عند العملاء (${d.dues.length})</h3>${dues}<p class="mu" style="margin-top:20px">اتعمل بتاريخ ${dmy(ymd(new Date()))}</p></div>`;
 }
 async function exportXlsx(){
-  if(!dl){toast('التنزيل مش متاح هنا');return}
   if(!window.XLSX){toast('مكتبة الإكسل ماتحمّلتش، حدّث الصفحة وجرّب تاني');return}
   try{
     const X=window.XLSX,d=monthData(),c=d.c,wb=X.utils.book_new();
@@ -780,7 +789,7 @@ async function exportXlsx(){
     add('متأخرات',[['العميل','التليفون','التاريخ','السعر','المحصّل','المتبقي'],...d.dues.map(t=>[t.customer,t.phone||'',t.date,num(t.price),num(t.paid),num(t.price)-num(t.paid)])],[24,14,12,10,10,10]);
     add('الفواتير',[['رقم الفاتورة','التاريخ','العميل','الحالة','الإجمالي','العملة'],...d.inv.map(i=>[i.no,i.date,i.customer,i.status,num(i.total),i.currency||'EGP'])],[18,12,26,12,12,8]);
     wb.Workbook={Views:[{RTL:true}]};
-    await dl.save({filename:'report-'+month+'.xlsx',data:X.write(wb,{bookType:'xlsx',type:'array'})});
+    await saveFile('report-'+month+'.xlsx',X.write(wb,{bookType:'xlsx',type:'array'}),XLSX_MIME);
     toast('الملف جاهز');
   }catch(e){if(!(e&&e.code==='declined'))toast('التنزيل ماتمش، جرّب تاني')}
 }
@@ -898,7 +907,6 @@ function payForm(p={}){
   </div><div class="fa"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button><span class="sp"></span>${delBtn('del-pay',p.id)}</div></form>`);
 }
 async function carXlsx(){
-  if(!dl){toast('التنزيل مش متاح هنا');return}
   if(!window.XLSX){toast('مكتبة الإكسل ماتحمّلتش، حدّث الصفحة وجرّب تاني');return}
   try{
     const X=window.XLSX,d=carData(),wb=X.utils.book_new();
@@ -913,7 +921,7 @@ async function carXlsx(){
     add('الأقساط والديون',[['البند','النوع','الإجمالي','المدفوع','المتبقي','القسط الشهري','آخر دفعة'],...d.debts.map(x=>[x.d.name,DKIND[x.d.kind]||'',x.total||'',x.paid,x.remain===null?'':x.remain,num(x.d.monthly)||'',x.last])],[26,8,12,12,12,14,12]);
     add('الدفعات',[['التاريخ','البند','المبلغ','ملاحظة'],...d.pays.map(p=>[p.date,byId('cardebts',p.debtId)?.name||'',num(p.amount),p.note||''])],[12,26,12,28]);
     wb.Workbook={Views:[{RTL:true}]};
-    await dl.save({filename:'gs4-max-'+month+'.xlsx',data:X.write(wb,{bookType:'xlsx',type:'array'})});
+    await saveFile('gs4-max-'+month+'.xlsx',X.write(wb,{bookType:'xlsx',type:'array'}),XLSX_MIME);
     toast('الملف جاهز');
   }catch(e){if(!(e&&e.code==='declined'))toast('التنزيل ماتمش، جرّب تاني')}
 }
