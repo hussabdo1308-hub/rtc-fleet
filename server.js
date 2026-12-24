@@ -202,8 +202,11 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && p === '/api/login') {
     const { username, password } = await readBody(req);
-    const rows = await sb('GET', 'app_users', { query: `?username=eq.${encodeURIComponent(username || '')}&select=*` });
-    const u = rows[0];
+    // Usernames match without regard to letter case or stray spaces (phones capitalise and autocomplete adds spaces).
+    const want = String(username || '').trim().toLowerCase();
+    const safe = /^[a-z0-9._@-]{1,60}$/.test(want) ? want : '';
+    const rows = safe ? await sb('GET', 'app_users', { query: `?username=ilike.${encodeURIComponent(safe)}&select=*` }) : [];
+    const u = rows.find((r) => String(r.username || '').trim().toLowerCase() === want);
     if (!u || !u.active || !(await verifyPassword(password || '', u.password_hash))) {
       return send(res, 401, { error: 'اليوزر أو الباسورد غلط' });
     }
