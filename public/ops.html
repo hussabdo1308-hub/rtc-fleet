@@ -23,7 +23,12 @@
   }
   const lastJ={}, pend={};
   const busy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
-  async function refresh(col){
+  const offscreen=()=>{ if(document.hidden) return true; try{ const f=window.frameElement; return !!f && !f.offsetParent; }catch(e){ return false; } };
+  const inflight={};
+  async function refresh(col,force){
+    if(!force && offscreen()) return;
+    if(inflight[col]) return;
+    inflight[col]=true;
     try{
       const rows=await call('GET','/api/rec/'+col);
       const j=JSON.stringify(rows);
@@ -33,7 +38,10 @@
       emit(col);
     }
     catch(e){ (subs[col]||[]).forEach(s=>{ if(s.err) s.err(e); }); }
+    finally{ inflight[col]=false; }
   }
+  window.__refreshAll=()=>Object.keys(subs).forEach(c=>refresh(c,true));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) window.__refreshAll(); });
   document.addEventListener('focusout',()=>setTimeout(()=>{
     if(busy()) return;
     for(const c in pend){ if(pend[c]){ pend[c]=false; emit(c); } }

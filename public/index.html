@@ -52,6 +52,9 @@
   #loginForm button { width:100%; padding:13px; font-size:17px; font-weight:700; }
   @media (max-width:700px){ .desk-only{display:none!important} }
   @media (min-width:701px){ .mobile-only{display:none!important} }
+  html.framed, html.framed body { overflow:hidden; height:100%; }
+  .opsframe { display:block; width:100%; border:0; border-radius:12px; background:transparent; }
+  details.imp > summary { cursor:pointer; font-weight:600; }
 </style>
 </head>
 <body>
@@ -87,7 +90,7 @@
 
   <section id="tab-bookings">
     <a class="mobile-only" href="/ops.html" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px">فتح يوميات النقل</a>
-    <iframe class="desk-only" data-src="/ops.html" title="يوميات النقل السياحي" style="width:100%;height:calc(100dvh - 170px);min-height:560px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe class="desk-only opsframe" data-src="/ops.html" title="يوميات النقل السياحي"></iframe>
   </section>
 
   <section id="tab-users" class="hidden">
@@ -122,12 +125,12 @@
     </div>
   </section>
   <section id="tab-car" class="hidden">
-    <div class="card"><h2>استيراد بيانات الشيت</h2>
-      <div class="row"><input type="file" id="impFile" accept="application/json"><button id="impBtn">استيراد</button></div>
+    <details class="card imp" style="padding:10px 16px"><summary>استيراد بيانات الشيت</summary>
+      <div class="row" style="margin-top:10px"><input type="file" id="impFile" accept="application/json"><button id="impBtn">استيراد</button></div>
       <div id="impMsg" class="msg"></div>
-    </div>
+    </details>
     <a class="mobile-only" href="/ops.html?only=car" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px;margin-top:12px">فتح GS4 Max</a>
-    <iframe id="carFrame" class="desk-only" data-src="/ops.html?only=car" title="GS4 Max" style="width:100%;height:calc(100dvh - 230px);min-height:600px;border:0;border-radius:12px;background:transparent"></iframe>
+    <iframe id="carFrame" class="desk-only opsframe" data-src="/ops.html?only=car" title="GS4 Max"></iframe>
   </section>
 </section>
 
@@ -148,9 +151,8 @@ async function api(path, opts = {}) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); fitFrames(); }
 function showApp() {
-  document.querySelectorAll('iframe[data-src]').forEach((f) => { if (!f.getAttribute('src')) f.src = f.dataset.src; });
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('whoami').textContent = `${me.full_name || me.username} · ${ROLE_AR[me.role]}`;
   document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
@@ -158,10 +160,32 @@ function showApp() {
   switchTab('bookings');
 }
 
+function activeFrame() {
+  if (window.innerWidth <= 700) return null;
+  return document.querySelector('#app:not(.hidden) section[id^="tab-"]:not(.hidden) iframe.opsframe');
+}
+// The ops app scrolls inside its own frame; the outer page stays still so the wheel never
+// gets caught between two scrollbars.
+function fitFrames() {
+  const f = activeFrame();
+  document.documentElement.classList.toggle('framed', !!f);
+  if (!f) return;
+  window.scrollTo(0, 0);
+  const h = window.innerHeight - f.getBoundingClientRect().top - 12;
+  f.style.height = Math.max(320, h) + 'px';
+}
 function switchTab(name) {
   ['bookings','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
   if (name === 'users') loadUsers();
+  const f = activeFrame();
+  if (f) {
+    if (!f.getAttribute('src')) f.src = f.dataset.src;   // load each frame only when its tab is opened
+    else { try { f.contentWindow.__refreshAll && f.contentWindow.__refreshAll(); } catch (e) {} }
+  }
+  fitFrames();
 }
+window.addEventListener('resize', fitFrames);
+document.addEventListener('toggle', fitFrames, true);
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
 async function loadUsers() {
