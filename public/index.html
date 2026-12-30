@@ -7,15 +7,15 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#00897b">
+<meta name="theme-color" content="#0a3b38">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="R.T.C">
 <style>
-  :root { --bg:#f6f7f9; --fg:#1d2330; --card:#fff; --line:#e2e5ea; --accent:#1f6feb; --bad:#c0392b; --ok:#1e8e4e; }
+  :root { --bg:#f4f6f5; --fg:#10201f; --card:#fff; --line:#dfe6e4; --accent:#0f7a70; --deep:#0a3b38; --gold:#c08a2b; --bad:#c0392b; --ok:#1e8e4e; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg:#12151b; --fg:#e8ebf0; --card:#1b2029; --line:#2a303b; --accent:#5b9bff; --bad:#ff6b5e; --ok:#4cc38a; }
+    :root:not([data-theme="light"]) { --bg:#12151b; --fg:#e8ebf0; --card:#1b2029; --line:#23403d; --accent:#38c2b0; --bad:#ff6b5e; --ok:#4cc38a; }
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; padding:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px)); }
@@ -62,11 +62,40 @@
   @media (prefers-reduced-motion: reduce) { #boot .spin { animation:none; } }
   #boot b { font-size:18px; }
   #boot button { min-height:44px; padding:10px 22px; font-weight:700; }
+
+  /* Brand: sign-in page and header */
+  body.auth { background:radial-gradient(1200px 600px at 85% -10%, #14706a 0%, transparent 60%), linear-gradient(160deg,#0a3b38 0%,#072826 55%,#051c1b 100%); min-height:100vh; }
+  body.auth::before { content:""; position:fixed; inset:auto -20vw -30vh -20vw; height:60vh; pointer-events:none;
+    background:repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.10) 46px 70px) center/100% 4px no-repeat;
+    transform:perspective(500px) rotateX(62deg); opacity:.6; }
+  body.auth #boot { color:#e9f4f2; }
+  body.auth #boot .muted { color:#a9c7c2; }
+  body.auth #boot img, .brandlogo { background:#fff; border-radius:22px; padding:10px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  body.auth #boot .spin { border-color:rgba(255,255,255,.18); border-top-color:var(--gold); }
+  #login.authcard { position:relative; max-width:400px; margin:max(6vh,24px) auto 24px; text-align:center; padding:28px 24px 22px; border:0; border-radius:22px;
+    background:var(--card); box-shadow:0 24px 60px rgba(0,0,0,.35); }
+  #login .brandlogo { height:104px; width:auto; margin:-78px auto 10px; display:block; }
+  #login h1 { font-size:22px; margin:4px 0 2px; }
+  #login .sub { color:#6b7d7a; font-size:14px; margin:0 0 18px; }
+  #login .fld { position:relative; }
+  #login .fld svg { position:absolute; inset-inline-start:12px; top:50%; transform:translateY(-50%); width:20px; height:20px; color:#7c8f8c; pointer-events:none; }
+  #loginForm .fld input { padding-inline-start:42px; border-radius:12px; min-height:48px; }
+  #loginForm .fld input:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:transparent; }
+  #togglePw { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:auto !important; padding:6px 10px !important; font-size:13px !important; font-weight:600;
+    background:transparent; color:var(--accent); border:0; min-height:36px; }
+  #loginForm button[type=submit] { border-radius:12px; min-height:50px; background:linear-gradient(135deg,#0f7a70,#0a3b38); box-shadow:0 8px 20px rgba(10,59,56,.3); }
+  #login .foot { margin-top:16px; font-size:12px; color:#8a9a97; }
+  .apphead { background:linear-gradient(135deg,#0a3b38,#0f5e57); color:#fff; border-radius:16px; padding:12px 14px; margin-bottom:16px; }
+  .apphead h1 { margin:0; font-size:19px; line-height:1.2; }
+  .apphead .tag { font-size:12px; color:#bfe0db; }
+  .apphead img { height:48px; width:auto; background:#fff; border-radius:12px; padding:4px; }
+  .apphead #whoami { color:#cfe7e3; }
+  .apphead .ghost { color:#fff; border-color:rgba(255,255,255,.35); }
 </style>
 </head>
-<body>
+<body class="auth">
 <section id="boot" aria-live="polite">
-  <img src="/logo.png" alt="R.T.C">
+  <img src="/logo.png" alt="Road Trip">
   <div class="spin" id="bootSpin" aria-hidden="true"></div>
   <b id="bootTitle">بيفتح السيستم، ثواني...</b>
   <div class="muted" id="bootText" style="font-size:14px;max-width:420px">لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.</div>
@@ -75,11 +104,15 @@
   <button type="button" id="bootLogin" class="ghost hidden">افتح صفحة الدخول</button>
 </section>
 
-<section id="login" class="card hidden" style="max-width:380px;margin:24px auto;text-align:center;padding:22px"><img src="/logo.png" alt="R.T.C" style="height:96px;width:auto;margin-bottom:6px">
-  <h1>تسجيل الدخول</h1>
+<section id="login" class="card authcard hidden"><img class="brandlogo" src="/logo.png" alt="Road Trip">
+  <h1>أهلاً بيك في RTC Fleet</h1>
+  <p class="sub">سيستم رود تريب للتشغيلات والحسابات</p>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
-    <input id="lu" placeholder="اليوزر نيم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-    <input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password" required>
+    <div class="fld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <input id="lu" placeholder="اليوزر نيم" aria-label="اليوزر نيم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+    <div class="fld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <input id="lp" type="password" placeholder="الباسورد" aria-label="الباسورد" autocomplete="current-password" required>
+      <button type="button" id="togglePw" aria-label="إظهار الباسورد">إظهار</button></div>
     <button type="submit">دخول</button>
     <div id="loginMsg" class="msg bad"></div>
   </form>
@@ -87,11 +120,12 @@
     <button id="installBtn" class="hidden" type="button">تثبيت التطبيق على الموبايل</button>
     <div id="iosHint" class="hidden">عشان تنزّل التطبيق على الآيفون: اضغط زرار المشاركة <b>⬆</b> تحت، واختار <b>Add to Home Screen</b>.</div>
   </div>
+  <div class="foot">R.T.C · Road Trip Travel</div>
 </section>
 
 <section id="app" class="hidden">
-  <div class="top">
-    <div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="R.T.C" style="height:44px;width:auto;background:#fff;border-radius:8px;padding:3px"><h1>Road Trip · إدارة الأسطول</h1></div>
+  <div class="top apphead">
+    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.png" alt="Road Trip"><div><h1>RTC Fleet</h1><div class="tag">رود تريب · التشغيلات والحسابات</div></div></div>
     <div class="row" style="flex:0 0 auto">
       <span id="whoami" class="muted"></span>
       <button class="ghost" id="logoutBtn">خروج</button>
@@ -182,10 +216,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<'
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 function hideBoot() { $('boot').classList.add('hidden'); }
-function showLogin() { hideBoot(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); fitFrames(); }
+function showLogin() { document.body.classList.add('auth'); hideBoot(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); fitFrames(); }
 function showApp() {
   hideBoot();
-  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  document.body.classList.remove('auth'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('whoami').textContent = `${me.full_name || me.username} · ${ROLE_AR[me.role]}`;
   document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
   document.querySelectorAll('.writeOnly').forEach((el) => el.classList.toggle('hidden', !['admin','manager','staff'].includes(me.role)));
@@ -274,6 +308,7 @@ $('loginForm').addEventListener('submit', async (e) => {
   } catch (err) { $('loginMsg').textContent = err.message; }
 });
 
+$('togglePw').onclick = () => { const i = $('lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('togglePw').textContent = show ? 'إخفاء' : 'إظهار'; $('togglePw').setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد'); };
 $('logoutBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); me = null; showLogin(); };
 
 
