@@ -70,7 +70,9 @@
   <div class="spin" id="bootSpin" aria-hidden="true"></div>
   <b id="bootTitle">بيفتح السيستم، ثواني...</b>
   <div class="muted" id="bootText" style="font-size:14px;max-width:420px">لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.</div>
+  <div class="muted" id="bootTick" style="font-size:13px"></div>
   <button type="button" id="bootRetry" class="hidden">جرّب دلوقتي</button>
+  <button type="button" id="bootLogin" class="ghost hidden">افتح صفحة الدخول</button>
 </section>
 
 <section id="login" class="card hidden" style="max-width:380px;margin:24px auto;text-align:center;padding:22px"><img src="/logo.png" alt="R.T.C" style="height:96px;width:auto;margin-bottom:6px">
@@ -304,9 +306,18 @@ function bootSlow(on) {
   $('bootTitle').textContent = on ? 'السيستم بياخد وقت أكتر من العادي' : 'بيفتح السيستم، ثواني...';
   $('bootText').textContent = on ? 'بيحاول تاني لوحده كل 10 ثواني. لو فضل كده، اتأكد من النت.' : 'لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.';
 }
+// Shows how long the page has waited and a way out, so a slow or failing check never looks frozen.
+const bootStart = Date.now();
+const bootTick = setInterval(() => {
+  if ($('boot').classList.contains('hidden')) { clearInterval(bootTick); return; }
+  const sec = Math.round((Date.now() - bootStart) / 1000);
+  $('bootTick').textContent = `مستني السيرفر من ${sec} ثانية`;
+  if (sec >= 12) $('bootLogin').classList.remove('hidden');
+}, 1000);
+$('bootLogin').onclick = () => { clearTimeout(bootTimer); showLogin(); };
 async function boot() {
   clearTimeout(bootTimer);
-  try { me = await api('/api/me', { timeout: 70000 }); showApp(); }
+  try { me = await api('/api/me', { timeout: 25000 }); showApp(); }
   catch (e) {
     if (e.net && $('app').classList.contains('hidden') && $('login').classList.contains('hidden')) {
       bootTries++; bootSlow(true); bootTimer = setTimeout(boot, 10000); return;
