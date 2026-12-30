@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/:path*", "destination": "https://rtc-fleet.onrender.com/:path*" }
+    {
+      "source": "/",
+      "destination": "https://rtc-fleet.onrender.com/"
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://rtc-fleet.onrender.com/:path*"
+    }
   ]
 }
