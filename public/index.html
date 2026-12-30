@@ -55,9 +55,23 @@
   html.framed, html.framed body { overflow:hidden; height:100%; }
   .opsframe { display:block; width:100%; border:0; border-radius:12px; background:transparent; }
   details.imp > summary { cursor:pointer; font-weight:600; }
+  #boot { min-height:70vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+  #boot img { height:96px; width:auto; }
+  #boot .spin { width:30px; height:30px; border-radius:50%; border:4px solid var(--line); border-top-color:var(--accent); animation:bootspin 1s linear infinite; }
+  @keyframes bootspin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #boot .spin { animation:none; } }
+  #boot b { font-size:18px; }
+  #boot button { min-height:44px; padding:10px 22px; font-weight:700; }
 </style>
 </head>
 <body>
+<section id="boot" aria-live="polite">
+  <img src="/logo.png" alt="R.T.C">
+  <div class="spin" id="bootSpin" aria-hidden="true"></div>
+  <b id="bootTitle">بيفتح السيستم، ثواني...</b>
+  <div class="muted" id="bootText" style="font-size:14px;max-width:420px">لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.</div>
+  <button type="button" id="bootRetry" class="hidden">جرّب دلوقتي</button>
+</section>
 
 <section id="login" class="card hidden" style="max-width:380px;margin:24px auto;text-align:center;padding:22px"><img src="/logo.png" alt="R.T.C" style="height:96px;width:auto;margin-bottom:6px">
   <h1>تسجيل الدخول</h1>
@@ -83,6 +97,7 @@
   </div>
 
   <div class="tabs">
+    <button class="ghost" data-tab="orders">التشغيلات</button>
     <button class="ghost" data-tab="bookings">الحجوزات</button>
     <button class="ghost adminOnly hidden" data-tab="users">المستخدمين</button>
     <button class="ghost adminOnly hidden" data-tab="car">GS4 Max</button>
@@ -91,6 +106,12 @@
   <section id="tab-bookings">
     <a class="mobile-only" href="/ops.html" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px">فتح يوميات النقل</a>
     <iframe class="desk-only opsframe" data-src="/ops.html" title="يوميات النقل السياحي"></iframe>
+  </section>
+
+  <section id="tab-orders" class="hidden">
+    <a class="mobile-only" href="/orders.html" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px">فتح لوحة التشغيلات</a>
+    <a class="mobile-only" href="/orders.html#new" style="display:block;text-align:center;padding:16px;border-radius:12px;border:1px solid var(--line);color:var(--accent);font-weight:700;text-decoration:none;font-size:16px;margin-top:10px">+ حجز واتساب جديد</a>
+    <iframe class="desk-only opsframe" data-src="/orders.html" title="لوحة التشغيلات"></iframe>
   </section>
 
   <section id="tab-users" class="hidden">
@@ -141,8 +162,15 @@ const $ = (id) => document.getElementById(id);
 let me = null;
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), opts.timeout || 20000);
+  let res;
+  try {
+    res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts, signal: ctl.signal,
+      body: opts.body ? JSON.stringify(opts.body) : undefined });
+  } catch (e) {
+    throw Object.assign(new Error('السيرفر مابيردش دلوقتي، جرّب تاني'), { net: true });
+  } finally { clearTimeout(timer); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
   return data;
@@ -151,13 +179,15 @@ async function api(path, opts = {}) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); fitFrames(); }
+function hideBoot() { $('boot').classList.add('hidden'); }
+function showLogin() { hideBoot(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); fitFrames(); }
 function showApp() {
+  hideBoot();
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('whoami').textContent = `${me.full_name || me.username} · ${ROLE_AR[me.role]}`;
   document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
   document.querySelectorAll('.writeOnly').forEach((el) => el.classList.toggle('hidden', !['admin','manager','staff'].includes(me.role)));
-  switchTab('bookings');
+  switchTab('orders');
 }
 
 function activeFrame() {
@@ -175,7 +205,7 @@ function fitFrames() {
   f.style.height = Math.max(320, h) + 'px';
 }
 function switchTab(name) {
-  ['bookings','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  ['orders','bookings','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
   if (name === 'users') loadUsers();
   const f = activeFrame();
   if (f) {
@@ -265,10 +295,26 @@ $('installBtn').onclick = async () => { if (!deferredInstall) return; deferredIn
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('iosHint').classList.remove('hidden');
 
-async function boot() {
-  try { me = await api('/api/me'); showApp(); }
-  catch { showLogin(); }
+// While the server wakes up (it sleeps when nobody uses it), show a clear message instead of a frozen logo,
+// and keep retrying on our own.
+let bootTries = 0, bootTimer = null;
+function bootSlow(on) {
+  $('bootSpin').classList.toggle('hidden', on);
+  $('bootRetry').classList.toggle('hidden', !on);
+  $('bootTitle').textContent = on ? 'السيستم بياخد وقت أكتر من العادي' : 'بيفتح السيستم، ثواني...';
+  $('bootText').textContent = on ? 'بيحاول تاني لوحده كل 10 ثواني. لو فضل كده، اتأكد من النت.' : 'لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.';
 }
+async function boot() {
+  clearTimeout(bootTimer);
+  try { me = await api('/api/me', { timeout: 70000 }); showApp(); }
+  catch (e) {
+    if (e.net && $('app').classList.contains('hidden') && $('login').classList.contains('hidden')) {
+      bootTries++; bootSlow(true); bootTimer = setTimeout(boot, 10000); return;
+    }
+    showLogin();
+  }
+}
+$('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
 </body>

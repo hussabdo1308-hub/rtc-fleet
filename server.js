@@ -22,7 +22,7 @@ const CAR_TABLES = {
   car_debts: { cols: ['name','kind','monthly','count','total','due_day','note'], order: 'created_at.asc' },
   car_payments: { cols: ['debt_id','pay_date','amount','note'], order: 'pay_date.desc' },
 };
-const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg'];
+const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg', 'orders'];
 const REC_ADMIN = ['ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg'];
 const REC_WRITE_ROLES = ['admin', 'manager', 'staff'];
 const NUMERIC = new Set(['price','km','amount','monthly','count','total','due_day']);
@@ -101,10 +101,12 @@ async function sb(method, table, { query = '', body, prefer } = {}) {
   const headers = { apikey: SB_KEY, 'Content-Type': 'application/json' };
   if (SB_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SB_KEY}`;
   if (prefer) headers.Prefer = prefer;
+  // A database that doesn't answer must not leave the app hanging forever.
   const res = await fetch(`${SB_URL}/rest/v1/${table}${query}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${text}`);
@@ -195,6 +197,78 @@ async function bootstrap() {
   console.log('اتعمل الأدمن الأول:', u);
 }
 
+// ---------- Driver trip page ----------
+const cairoNow = () => new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
+const TRIP_STEPS = ['لسه مبدأتش', 'في الطريق للاستلام', 'وصلت مكان الاستلام', 'العميل معايا', 'وصّلت العميل'];
+
+function tripView(id, d) {
+  return {
+    id, from: d.from, to: d.to, date: d.date, time: d.time, flight: d.flight || '', car: d.car, plate: d.plate || '',
+    pax: d.pax, bags: d.bags, pay: d.pay, amt: d.amt || '', name: d.name, phone: d.phone, note: d.note || '',
+    ds: Number(d.ds) || 0, photos: [0, 1, 2, 3].map((i) => !!(d.photoSides || [])[i]),
+  };
+}
+
+// A finished operation on the GAC car counts as a GAC run by itself (fixed id, so it is never counted twice).
+const GAC_GUESS = /gac|gs4|جي ?[اإ]ي ?سي/i;
+async function gacVehicleId() {
+  const cfg = await sb('GET', 'app_records', { query: '?col=eq.carcfg&id=eq.main&select=data' });
+  const chosen = cfg[0] && cfg[0].data && cfg[0].data.gacVehicleId;
+  if (chosen) return chosen;
+  const vs = await sb('GET', 'app_records', { query: '?col=eq.vehicles&select=id,data' });
+  const v = vs.find((x) => GAC_GUESS.test(`${x.data.name || ''} ${x.data.plate || ''}`));
+  return v ? v.id : null;
+}
+async function recordGacRun(orderId, d) {
+  const gac = await gacVehicleId();
+  if (!gac || d.vehicleId !== gac) return false;
+  const airport = (t) => /مطار|airport/i.test(String(t || ''));
+  const run = {
+    date: d.date, time: d.time || '', source: 'direct',
+    rkind: airport(d.from) ? 'arrival' : airport(d.to) ? 'departure' : 'other',
+    company: '', customer: `${d.name || ''} · ${orderId} (من التشغيلات)`, from: d.from || '', to: d.to || '',
+    km: 0, price: Number(d.price) || 0, orderId, createdAt: Date.now(), updatedAt: Date.now(),
+  };
+  await sb('POST', 'app_records', { body: { col: 'carruns', id: `ord-${orderId}`, data: run, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  return true;
+}
+
+async function handleTrip(req, res, method, token, action) {
+  const rows = await sb('GET', 'app_records', { query: `?col=eq.orders&data->>token=eq.${encodeURIComponent(token)}&select=id,data&limit=1` });
+  const row = rows[0];
+  if (!row || !row.data || row.data.token !== token) return send(res, 404, { error: 'اللينك ده مش شغال' });
+  const d = row.data;
+  const store = (data) => sb('POST', 'app_records', { body: { col: 'orders', id: row.id, data, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  if (method === 'GET' && !action) return send(res, 200, tripView(row.id, d));
+  if (method !== 'POST') return send(res, 404, { error: 'مش موجود' });
+  if (!(Number(d.st) >= 1)) return send(res, 409, { error: 'الرحلة لسه ماتوزعتش عليك، كلّم المكتب' });
+  const b = await readBody(req);
+  if (action === 'photo') {
+    const i = Number(b.i);
+    const img = String(b.img || '');
+    if (![0, 1, 2, 3].includes(i) || !img.startsWith('data:image/jpeg;base64,') || img.length > 700000) return send(res, 400, { error: 'الصورة مش مظبوطة، جرّب تاني' });
+    await sb('POST', 'app_records', { body: { col: 'orderphotos', id: `${row.id}~${i}`, data: { img, at: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    const sides = [0, 1, 2, 3].map((k) => !!(d.photoSides || [])[k] || k === i);
+    const nd = { ...d, photoSides: sides, photos: sides.filter(Boolean).length, updatedAt: Date.now() };
+    await store(nd);
+    return send(res, 200, tripView(row.id, nd));
+  }
+  if (action === 'step') {
+    const ds = Number(d.ds) || 0;
+    const to = Number(b.to);
+    if (to !== ds + 1 || to > 4) return send(res, 409, { error: 'الحالة اتغيرت، اعمل تحديث للصفحة' });
+    if (ds === 0 && (d.photoSides || []).filter(Boolean).length < 4) return send(res, 409, { error: 'صوّر الـ 4 صور الأول عشان تبدأ الرحلة' });
+    const nd = { ...d, ds: to, st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}`], updatedAt: Date.now() };
+    if (to >= 4) {
+      try { if (await recordGacRun(row.id, nd)) { nd.gacRun = true; nd.log.push(`${cairoNow()} اتسجلت تشغيلة في GAC بـ ${Number(nd.price) || 0} جنيه`); } }
+      catch (e) { console.error('gac run failed', e); }
+    }
+    await store(nd);
+    return send(res, 200, tripView(row.id, nd));
+  }
+  return send(res, 404, { error: 'مش موجود' });
+}
+
 // ---------- Routes ----------
 async function handleApi(req, res, url) {
   const method = req.method;
@@ -215,6 +289,17 @@ async function handleApi(req, res, url) {
       'Set-Cookie': `rtc_session=${tok}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_MS / 1000}`,
     });
   }
+
+  // Health check for keep-alive pings: also touches the database so it never goes idle.
+  if (p === '/api/health') {
+    let db = true;
+    try { await sb('GET', 'app_users', { query: '?select=id&limit=1' }); } catch { db = false; }
+    return send(res, db ? 200 : 503, { ok: db, db });
+  }
+
+  // Driver trip page (no login, the secret token in the link is the key)
+  const tripMatch = p.match(/^\/api\/trip\/([A-Za-z0-9_-]{12,40})(?:\/(step|photo))?$/);
+  if (tripMatch) return await handleTrip(req, res, method, tripMatch[1], tripMatch[2]);
 
   if (method === 'POST' && p === '/api/logout') {
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'rtc_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0' });
@@ -288,6 +373,22 @@ async function handleApi(req, res, url) {
       await sb('PATCH', 'app_users', { query: `?id=eq.${id}`, body: { active: !!b.active }, prefer: 'return=minimal' });
       return send(res, 200, { ok: true });
     }
+  }
+
+  if (method === 'GET' && p === '/api/orders/gac') return send(res, 200, { vehicleId: await gacVehicleId() });
+  if (method === 'POST' && p === '/api/orders/gac') {
+    if (me.role !== 'admin') return send(res, 403, { error: 'للأدمن بس' });
+    const b = await readBody(req);
+    const cfg = await sb('GET', 'app_records', { query: '?col=eq.carcfg&id=eq.main&select=data' });
+    const data = { ...((cfg[0] && cfg[0].data) || {}), gacVehicleId: String(b.vehicleId || '') };
+    await sb('POST', 'app_records', { body: { col: 'carcfg', id: 'main', data, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    return send(res, 200, { ok: true });
+  }
+  // Car photos a driver took before a trip (admin, manager and staff can look)
+  const photoMatch = p.match(/^\/api\/orders\/([A-Za-z0-9_-]{1,40})\/photos$/);
+  if (photoMatch && method === 'GET') {
+    const rows = await sb('GET', 'app_records', { query: `?col=eq.orderphotos&id=like.${encodeURIComponent(photoMatch[1] + '~')}*&select=id,data` });
+    return send(res, 200, rows.map((r) => ({ side: Number(String(r.id).split('~').pop()), img: r.data.img })));
   }
 
   // Generic records for the ops app (ops.html): trips, vehicles, drivers, invoices, ledger, costs
@@ -383,7 +484,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
     }
-    const STATIC = { '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    if (url.pathname === '/orders.html' || url.pathname.startsWith('/trip/')) {
+      const file = url.pathname === '/orders.html' ? 'orders.html' : 'trip.html';
+      const html = await readFile(path.join(here, 'public', file));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(html);
+    }
+    const STATIC = { '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.css': 'text/css; charset=utf-8' };
     const ext = path.extname(url.pathname);
     if (STATIC[ext] && !url.pathname.includes('..')) {
       try {

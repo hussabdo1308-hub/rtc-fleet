@@ -79,7 +79,13 @@
     async canEdit(){ return (await getMe()).role==='admin'; },
     async can(name){ const r=(await getMe()).role; return name==='data.write' ? r!=='accountant' : true; }
   };
-  const ns={db,user,downloads:null};
+  // Downloads (Excel / PDF) as plain browser downloads, so the export buttons work outside Claude too.
+  const downloads={ async save({filename,data,mimeType}){
+    const blob=data instanceof Blob?data:new Blob([data],{type:mimeType||(/\.xlsx$/i.test(filename)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.pdf$/i.test(filename)?'application/pdf':'application/octet-stream')});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename||'file';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  } };
+  const ns={db,user,downloads};
   window.claude={ use: async(name)=> (name in ns ? ns[name] : null) };
 })();
 </script>

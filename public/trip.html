@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>رحلة · رود تريب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/trips.css">
+<style>
+.state{padding:60px 20px;text-align:center}
+.slot.has:not([style*=background-image]){background:var(--wa);color:#fff;text-shadow:none}
+.slot.busy{opacity:.5}
+</style>
+</head>
+<body>
+<main id="v" class="phone"><div class="state"><img class="logo" src="/logo.png" alt="Road Trip" style="width:72px;height:auto"><p>بيفتح الرحلة، ثواني...</p></div></main>
+<div class="sign" id="sign"><img src="/logo.png" alt="Road Trip"><div style="opacity:.8">Road Trip welcomes you</div><div class="nm" id="signname"></div><button class="btn b-soft" id="signx">اقفل اللافتة</button></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const OFFICE='+20 11 16254444';
+const TOKEN=decodeURIComponent(location.pathname.split('/')[2]||'');
+const DS=['لسه مبدأتش','في الطريق للاستلام','وصلت مكان الاستلام','العميل معايا','وصّلت العميل'];
+const NEXT=['اتحركت للاستلام','وصلت مكان الاستلام','العميل ركب معايا','وصّلت العميل'];
+const SIDES=['برّه من قدام','برّه من ورا','الكنبة من جوّه','الشنطة'];
+const IC={car:'<path d="M5 17h14M6 17l1.5-6h9L18 17M7 17v2M17 17v2"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>'};
+const CI=['car','pin','user','flag'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const mapsTo=p=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p);
+const mapsAll=b=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(b.from)+'&destination='+encodeURIComponent(b.to);
+const fr=f=>'https://www.flightradar24.com/data/flights/'+encodeURIComponent(String(f).toLowerCase());
+const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('00'))x=x.slice(2);else if(x.startsWith('0'))x='2'+x;return x};
+let B=null,tab=0,busy=false;const thumbs={};
+
+async function call(method,path,body){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch('/api/trip/'+encodeURIComponent(TOKEN)+path,{method,signal:ctl.signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Object.assign(new Error(j.error||'حصلت مشكلة'),{status:r.status});
+    return j;
+  }finally{clearTimeout(tm)}
+}
+const nPh=b=>(b.photos||[]).filter(Boolean).length;
+const payTxt=b=>b.pay==='paid'?'خالص، متاخدش فلوس':'حصّل '+esc(b.amt);
+function dueText(b){const diff=Math.round((new Date(b.date+'T'+(b.time||'00:00'))-new Date())/6e4);const a=Math.abs(diff);const t=(a>=60?Math.floor(a/60)+' س ':'')+(a%60)+' د';return b.ds>=4?'الرحلة خلصت':diff<0?'متأخر '+t:'باقي '+t}
+const helpSheet=()=>`<div class="sheet" id="help"><h2>محتاج مساعدة؟</h2><p class="mute">كلّم مكتب رود تريب.</p><div class="two"><a class="btn b-soft" href="tel:${esc(OFFICE.replace(/\s/g,''))}">اتصل بالمكتب</a><a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(OFFICE)}">واتساب المكتب</a></div><button class="btn b-soft" id="helpx" style="width:100%;margin-top:10px">تمام</button></div>`;
+function slots(b){return `<div class="slots">${SIDES.map((s,i)=>{const has=(b.photos||[])[i];return `<label class="slot ${has?'has':''}" style="${thumbs[i]?`background-image:url(${thumbs[i]})`:''}">${has?'✓ ':''}${s}<input type="file" accept="image/*" capture="environment" data-side="${i}"></label>`}).join('')}</div>`}
+
+function render(){
+ const b=B,pct=[0,.25,.5,.75,1][b.ds]||0;
+ const P='M40 250 C 120 250, 110 150, 200 150 S 300 60, 360 50';
+ const body=[
+  `<div class="cm-row"><div><span>الاستلام</span><b>${esc(b.from)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${mapsTo(b.from)}">الطريق</a></div><div class="cm-row"><div><span>التوصيل</span><b>${esc(b.to)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${mapsAll(b)}">الطريق</a></div>${b.flight?`<div class="cm-row"><div><span>الطيارة</span><b dir="ltr">${esc(b.flight)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${fr(b.flight)}">تتبعها</a></div>`:''}`,
+  `<div class="cm-row"><div><span>الاسم</span><b dir="ltr">${esc(b.name)}</b></div><button class="btn b-gold" id="sg">لوحة الترحيب</button></div><div class="cm-row"><div><span>الركاب والشنط</span><b>${esc(b.pax)} ركاب · ${esc(b.bags)} شنط</b></div></div>${b.note?`<div class="cm-row"><div><span>ملاحظة</span><b>${esc(b.note)}</b></div></div>`:''}<div class="two" style="margin-top:10px"><a class="btn b-soft" href="tel:${esc(String(b.phone).replace(/\s/g,''))}">اتصل</a><a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}">واتساب</a></div>`,
+  `<div class="cm-row"><div><span>الدفع</span><b>${payTxt(b)}</b></div></div><p class="mute" style="font-size:14px">${b.pay==='paid'?'العميل دفع قبل الرحلة.':'سلّم المبلغ للمكتب بعد الرحلة.'}</p>`,
+  `<div class="cm-row"><div><span>العربية</span><b>${esc(b.car)}${b.plate?' · '+esc(b.plate):''}</b></div></div><p class="mute" style="font-size:14px">صوّر العربية قبل ما تتحرك (${nPh(b)}/4): صورتين من برّه، والكنبة من جوّه، والشنطة. الرحلة مش هتبدأ غير لما الـ 4 صور يتصوّروا.</p>${slots(b)}`][tab];
+ $('v').innerHTML=`<div class="cm"><div class="cm-map"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="road" d="${P}"/><path class="mid" d="${P}"/><path class="gone" id="gone" d="${P}"/><circle cx="40" cy="250" r="9" fill="var(--wa)"/><circle cx="360" cy="50" r="9" fill="var(--deep)"/><g id="cmcar"><circle r="17" fill="var(--teal)" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -11) scale(.85)" stroke="#fff" fill="none" stroke-width="2.2">${IC.car}</g></g></svg>
+ <button class="cm-call" data-help>المكتب</button>
+ <div class="cm-chip" style="top:12px;right:12px"><span class="mute">${dayName(b.date)}</span><b>${esc(b.time)}</b>${dueText(b)}</div>
+ <div class="cm-chip" style="bottom:40px;left:12px"><img class="logo" style="width:30px;height:30px;vertical-align:middle" src="/logo.png" alt=""> <span dir="ltr">${esc(b.id)}</span></div></div>
+ <div class="cm-sheet"><div class="chips">${[0,1,2,3].map(i=>`<button class="${b.ds>i?'d':b.ds===i?'n':''}" data-c="${i}" ${b.ds===i?'':'disabled'}>${svg(CI[i])}${b.ds>i?'✓ ':''}${NEXT[i]}</button>`).join('')}</div>
+ <p style="margin:-6px 0 12px;font-weight:700;text-align:center">الحالة: ${DS[b.ds]}</p>${b.ds===0&&nPh(b)<4?`<button class="btn b-gold" data-t="3" style="width:100%;margin-bottom:12px">صوّر العربية الأول (${nPh(b)}/4)</button>`:''}
+ <div class="seg">${['الرحلة','العميل','الفلوس','العربية'].map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('')}</div>${body}</div>${helpSheet()}</div>`;
+ const g=$('gone'),p=g.getTotalLength();g.style.strokeDasharray=p;g.style.strokeDashoffset=p*(1-pct);const pt=g.getPointAtLength(p*pct);$('cmcar').setAttribute('transform',`translate(${pt.x} ${pt.y})`);
+ document.querySelectorAll('[data-c]').forEach(x=>x.onclick=advance);
+ document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{tab=+x.dataset.t;render()});
+ const s=$('sg');if(s)s.onclick=()=>{$('signname').textContent=b.name;$('sign').classList.add('on')};
+ const h=$('help');document.querySelectorAll('[data-help]').forEach(x=>x.onclick=()=>h.classList.add('on'));$('helpx').onclick=()=>h.classList.remove('on');
+ document.querySelectorAll('[data-side]').forEach(inp=>inp.onchange=()=>upload(inp));
+}
+async function advance(){
+ if(busy||B.ds>=4)return;
+ if(B.ds===0&&nPh(B)<4){tab=3;render();toast('صوّر الـ 4 صور الأول عشان تبدأ الرحلة');return}
+ busy=true;
+ try{B=await call('POST','/step',{to:B.ds+1});render();toast('اتسجل: '+DS[B.ds]+' · المكتب شايفه')}
+ catch(e){toast(e.message||'ماتسجلش، جرّب تاني')}finally{busy=false}
+}
+function upload(inp){
+ const f=inp.files[0];if(!f)return;const i=+inp.dataset.side;inp.closest('.slot').classList.add('busy');
+ const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{
+  const mk=max=>{const c=document.createElement('canvas');const k=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
+  try{const big=mk(900);thumbs[i]=mk(180);B=await call('POST','/photo',{i,img:big});render();toast('الصورة اترفعت ('+nPh(B)+'/4)')}
+  catch(e){delete thumbs[i];render();toast(e.message||'الصورة مارفعتش، جرّب تاني')}
+ };im.onerror=()=>{render();toast('الملف ده مش صورة')};im.src=r.result};r.readAsDataURL(f);
+}
+$('signx').onclick=()=>$('sign').classList.remove('on');
+async function load(){
+ try{B=await call('GET','');render()}
+ catch(e){$('v').innerHTML=`<div class="state"><img class="logo" src="/logo.png" alt="Road Trip" style="width:72px;height:auto"><h2>${e.status===404?'اللينك ده مش شغال':'مش قادر يفتح الرحلة دلوقتي'}</h2><p class="mute">${e.status===404?'ممكن الرحلة اتلغت أو اللينك ناقص. كلّم المكتب.':'اتأكد من النت وجرّب تاني.'}</p><button class="btn b-teal" id="again">جرّب تاني</button><p><a href="tel:${esc(OFFICE.replace(/\s/g,''))}">المكتب: <span dir="ltr">${esc(OFFICE)}</span></a></p></div>`;const a=$('again');if(a)a.onclick=load}
+}
+load();
+}
+</script>
+</body>
+</html>

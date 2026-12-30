@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التشغيلات · رود تريب</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/trips.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+.proto{position:sticky;top:0;z-index:5}
+.proto .home{color:#fff;text-decoration:none;font-weight:700}
+.sync{font-size:13px;opacity:.85}
+.ro .w{display:none!important}
+</style>
+</head>
+<body>
+<header class="proto">
+  <div><a class="home" href="/" id="home">‹ الرئيسية</a> <span class="sync" id="sync">بيحمّل...</span></div>
+  <nav class="tabs" id="tabs">
+    <a href="#ops" data-v="ops">لوحة التشغيلات</a>
+    <a href="#new" data-v="new" class="w">إدخال حجز واتساب</a>
+  </nav>
+</header>
+
+<main id="v-ops" class="wrap" hidden>
+  <h1>التشغيلات</h1>
+  <div class="mute" id="today"></div>
+  <div class="notice"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>كل حجز جديد بيظهر هنا بحالة <b>مستني سواق</b> لحد ما تختار له سواق. بعدها بيطلع أمر التشغيل ولينك صفحة السواق.</span></div>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0">
+    <div class="f" style="margin:0"><label for="x-from">من يوم</label><input id="x-from" type="date"></div>
+    <div class="f" style="margin:0"><label for="x-to">لحد يوم</label><input id="x-to" type="date"></div>
+    <button class="btn b-soft" id="xlsx" type="button">تنزيل Excel</button>
+    <div class="f" id="gacBox" style="margin:0;margin-inline-start:auto" hidden><label for="gacSel">عربية GAC (تشغيلاتها بتتحسب في GAC)</label><select id="gacSel"></select></div>
+  </div>
+  <div class="two" id="totals" style="margin-bottom:4px"></div>
+  <div class="stats" id="stats"></div>
+  <div class="grid">
+    <div class="list" id="list"></div>
+    <section class="card" id="detail"></section>
+  </div>
+</main>
+
+<main id="v-new" class="wrap" hidden>
+  <h1>حجز جديد من الواتساب</h1>
+  <p class="mute">العميل حجز على الواتساب؟ اكتب بياناته هنا، فيظهر في لوحة التشغيلات بحالة مستني سواق.</p>
+  <form class="card" id="form">
+    <div class="two">
+      <div class="f"><label for="n-name">اسم العميل</label><input id="n-name" required></div>
+      <div class="f"><label for="n-phone">واتساب العميل</label><input id="n-phone" required inputmode="tel" dir="ltr" placeholder="+20 100 000 0000"></div>
+    </div>
+    <div class="two">
+      <div class="f"><label for="n-from">من</label><input id="n-from" required list="places"></div>
+      <div class="f"><label for="n-to">إلى</label><input id="n-to" required list="places"></div>
+    </div>
+    <datalist id="places"><option value="مطار القاهرة الدولي"><option value="مطار سفنكس الدولي"><option value="الأهرامات، الجيزة"><option value="المتحف المصري الكبير"><option value="وسط البلد"><option value="الزمالك"><option value="مطار الغردقة الدولي"></datalist>
+    <div class="three">
+      <div class="f"><label for="n-date">اليوم</label><input id="n-date" type="date" required></div>
+      <div class="f"><label for="n-time">الساعة</label><input id="n-time" type="time" required></div>
+      <div class="f"><label for="n-flight">رقم الطيارة</label><input id="n-flight" dir="ltr" placeholder="MS986"></div>
+    </div>
+    <div class="three">
+      <div class="f"><label for="n-car">العربية</label><select id="n-car"><option>سيدان</option><option>SUV</option><option>فان</option><option>ميني باص</option></select></div>
+      <div class="f"><label for="n-pax">الركاب</label><input id="n-pax" type="number" min="1" value="2"></div>
+      <div class="f"><label for="n-bags">الشنط</label><input id="n-bags" type="number" min="0" value="2"></div>
+    </div>
+    <div class="two">
+      <div class="f"><label for="n-pay">الدفع</label><select id="n-pay"><option value="cash">السواق يحصّل من العميل</option><option value="paid">مدفوعة بالكامل</option></select></div>
+      <div class="f"><label for="n-amt">المبلغ اللي يتحصّل</label><input id="n-amt" placeholder="مثلاً 34 دولار أو 1,790 جنيه"></div>
+    </div>
+    <div class="f"><label for="n-price">سعر الرحلة بالجنيه (للحسابات وGAC)</label><input id="n-price" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="f"><label for="n-note">ملاحظة العميل</label><textarea id="n-note" placeholder="كرسي أطفال، محطة زيادة..."></textarea></div>
+    <button class="btn b-teal" type="submit">سجّل الحجز</button>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ST=['مستني سواق','متوزعة على سواق','الرحلة شغالة','خلصت'];
+const DS=['لسه مبدأتش','في الطريق للاستلام','وصلت مكان الاستلام','العميل معايا','وصّلت العميل'];
+const OFFICE='+20 11 16254444';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+const dmy=d=>{const[y,m,x]=String(d||'').split('-');return x?x+'/'+m+'/'+y:''};
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const rnd=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(n));return[...b].map(x=>a[x%a.length]).join('')};
+const token=()=>{const b=crypto.getRandomValues(new Uint8Array(12));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+if(window.top!==window){$('home').hidden=true}
+
+let S={b:[],drivers:[],vehicles:[],sel:null,f:-1,canWrite:true};
+const t0=()=>ymd(new Date()),t1=()=>ymd(new Date(Date.now()+864e5));
+
+async function call(method,url,body){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const r=await fetch(url,{method,credentials:'same-origin',signal:ctl.signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    if(r.status===401){if(window.top===window)location.href='/';else $('sync').textContent='سجل دخول من الصفحة الرئيسية';throw new Error('login')}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:r.status});
+    return j;
+  }finally{clearTimeout(tm)}
+}
+const list=async col=>(await call('GET','/api/rec/'+col)).map(r=>({id:r.id,...r.data}));
+async function put(b){const {id,...data}=b;data.updatedAt=Date.now();await call('PUT','/api/rec/orders/'+encodeURIComponent(id),{data})}
+const find=id=>S.b.find(x=>x.id===id);
+
+async function load(quiet){
+  try{
+    const [b,d,v,me]=await Promise.all([list('orders'),list('drivers').catch(()=>[]),list('vehicles').catch(()=>[]),S.me?Promise.resolve(S.me):call('GET','/api/me')]);
+    try{S.gac=(await call('GET','/api/orders/gac')).vehicleId||''}catch(e){}
+    S.allVehicles=v;
+    S.b=b;S.drivers=d.filter(x=>x.active!==false);S.vehicles=v.filter(x=>x.active!==false);S.me=me;
+    S.canWrite=['admin','manager','staff'].includes(me.role);document.body.classList.toggle('ro',!S.canWrite);
+    renderGacBox();
+    if(!S.sel&&b.length)S.sel=b.slice().sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0].id;
+    $('sync').textContent='محدّث '+hm();
+    const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+    if(!quiet)route(true);
+    else if(!typing&&!$('v-ops').hidden)renderOps();
+  }catch(e){if(e.message!=='login')$('sync').textContent='مش قادر يوصل للسيرفر، هيحاول تاني'}
+}
+
+function link(b){return location.origin+'/trip/'+b.token}
+function order(b){
+ const pay=b.pay==='paid'?'✅ *مدفوعة بالكامل: متحصّلش أي فلوس من العميل.*':'💵 *حصّل من العميل: '+(b.amt||'المبلغ')+'*';
+ return `*رود تريب | أمر تشغيل رحلة*
+🔖 *رقم الحجز:* *${b.id}*
+━━━━━━━━━━━━
+⏰ *الموعد: ${b.time}*
+🗓 *${dayName(b.date)} ${dmy(b.date)}*
+━━━━━━━━━━━━
+${pay}
+━━━━━━━━━━━━
+📍 *من:* ${b.from}
+🏁 *إلى:* ${b.to}${b.flight?'\n✈ *رقم الطيارة:* '+b.flight:''}
+
+🚗 *العربية:* ${b.car}${b.plate?' · '+b.plate:''}
+👥 *الركاب:* ${b.pax} · 🧳 *الشنط:* ${b.bags}
+
+👤 *العميل:* ${b.name}
+📱 *واتساب العميل:* ${b.phone}${b.note?'\n📝 *ملاحظة العميل:* '+b.note:''}
+━━━━━━━━━━━━
+🔗 *لينك الرحلة* (صوّر العربية وحدّث منه حالة الرحلة):
+${link(b)}
+
+🤝 قدّم نفسك للعميل باسم *رود تريب*
+☎ *لأي مشكلة كلّمنا فوراً:* ${OFFICE}`;
+}
+const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('00'))x=x.slice(2);else if(x.startsWith('0'))x='2'+x;return x};
+
+function renderOps(){
+ const c=[0,1,2,3].map(i=>S.b.filter(x=>x.st===i).length);
+ const m=ymd(new Date()).slice(0,7),inM=S.b.filter(x=>String(x.date).startsWith(m)&&x.st===3),g=inM.filter(x=>S.gac&&x.vehicleId===S.gac),o=inM.filter(x=>!(S.gac&&x.vehicleId===S.gac));
+ const sum=a=>a.reduce((t,x)=>t+(Number(x.price)||0),0).toLocaleString('en-US');
+ $('totals').innerHTML=`<div class="card" style="padding:10px 14px"><span class="mute" style="font-size:13px">رحلات GAC اللي خلصت الشهر ده</span><b style="display:block;font-size:22px">${sum(g)} جنيه · ${g.length} رحلة</b></div><div class="card" style="padding:10px 14px"><span class="mute" style="font-size:13px">رحلات العربيات التانية اللي خلصت الشهر ده</span><b style="display:block;font-size:22px">${sum(o)} جنيه · ${o.length} رحلة</b></div>`;
+ $('stats').innerHTML=c.map((n,i)=>`<button class="stat s${i} ${S.f===i?'on':''}" data-f="${i}"><b>${n}</b>${ST[i]}</button>`).join('');
+ const L=S.b.filter(x=>S.f<0||x.st===S.f).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ $('list').innerHTML=L.length?L.map(b=>`<button class="row ${b.id===S.sel?'sel':''}" data-id="${esc(b.id)}"><div class="time">${esc(b.time)}<small>${b.date===t0()?'النهارده':b.date===t1()?'بكره':dmy(b.date)}</small></div><div><b>${esc(b.from)} ← ${esc(b.to)}</b><div class="src">${esc(b.name)} · ${esc(b.car)} · من ${esc(b.src)}${b.drv?' · '+esc(b.drv):''}</div></div><span class="pill p${b.st}">${ST[b.st]}</span></button>`).join(''):`<div class="card empty mute">${S.b.length?'مفيش رحلات هنا':'لسه مفيش حجوزات. سجّل أول حجز من "إدخال حجز واتساب".'}</div>`;
+ renderDetail();
+}
+function renderDetail(){
+ const b=find(S.sel);const D=$('detail');
+ if(!b){D.innerHTML='<p class="mute">اختار رحلة من القايمة.</p>';return}
+ const assigned=b.st>0;
+ D.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0" dir="ltr">${esc(b.id)}</h2><span>${S.gac&&b.vehicleId===S.gac?'<span class="pill p2">GAC</span> ':''}${b.gacRun?'<span class="pill p3">اتسجلت في GAC</span> ':''}<span class="pill p${b.st}">${ST[b.st]}</span></span></div>
+ <div class="kv"><div><span>الموعد</span>${esc(b.time)} · ${dayName(b.date)}</div><div><span>المصدر</span>${esc(b.src)}</div><div><span>من</span>${esc(b.from)}</div><div><span>إلى</span>${esc(b.to)}</div><div><span>العميل</span>${esc(b.name)} · <span dir="ltr" style="display:inline;font-size:inherit;color:inherit">${esc(b.phone)}</span></div><div><span>الطيارة</span>${esc(b.flight||'—')}</div><div><span>العربية</span>${esc(b.car)} · ${esc(b.pax)} ركاب · ${esc(b.bags)} شنط</div><div><span>الدفع</span>${b.pay==='paid'?'مدفوعة':'يحصّل '+esc(b.amt||'')}</div></div>
+ ${b.note?`<p><b>ملاحظة:</b> ${esc(b.note)}</p>`:''}
+ <div class="w"><h2>وزّع الرحلة</h2>
+ ${S.drivers.length?'':'<p class="mute">مفيش سواقين متسجلين. ضيفهم من تاب "العربيات والسواقين" في يوميات النقل.</p>'}
+ <div class="two"><div class="f"><label for="d-drv">السواق</label><select id="d-drv"><option value="">اختار سواق</option>${S.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===b.driverId?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
+ <div class="f"><label for="d-veh">العربية</label><select id="d-veh"><option value="">عربية مش متسجلة</option>${S.vehicles.map(v=>`<option value="${esc(v.id)}" ${v.id===b.vehicleId?'selected':''}>${esc(v.name)}${v.plate?' · '+esc(v.plate):''}${v.id===S.gac?' (GAC)':''}</option>`).join('')}</select></div></div>
+ <div class="two"><div class="f"><label for="d-plate">نمرة العربية</label><input id="d-plate" value="${esc(b.plate||'')}" placeholder="ب ط ر 1234"></div>
+ <div class="f"><label for="d-price">سعر الرحلة بالجنيه</label><input id="d-price" type="number" min="0" step="any" inputmode="decimal" value="${esc(b.price||'')}"></div></div>
+ <p class="mute" id="gacNote" style="font-size:13px;margin:0 0 8px"></p>
+ <button class="btn b-teal" id="assign">${assigned?'حدّث وطلّع الرسالة تاني':'وزّع وطلّع أمر التشغيل'}</button></div>
+ ${assigned?`<div class="msg" id="msg">${esc(order(b))}</div>
+ <div class="acts"><button class="btn b-soft" id="copy">انسخ الرسالة</button>${b.drvPhone?`<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.drvPhone)}?text=${encodeURIComponent(order(b))}">ابعتها للسواق واتساب</a>`:`<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(order(b))}">ابعتها على واتساب</a>`}<a class="btn b-gold" target="_blank" rel="noopener" href="${esc(link(b))}">افتح صفحة السواق</a></div>
+ <p class="mute" style="font-size:14px">السواق: ${esc(b.drv)}${b.drvPhone?' · <span dir="ltr">'+esc(b.drvPhone)+'</span>':''} · صور العربية: ${b.photos||0}/4</p>${b.photos?`<button class="btn b-soft" id="pics">شوف صور العربية</button><div id="picbox" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>`:''}`:''}
+ <h2 style="margin-top:14px">اللي حصل في الرحلة</h2>
+ <ul class="tl">${(b.log||[]).length?b.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li class="mute">لسه مفيش تحديثات</li>'}</ul>
+ ${S.canWrite&&b.st<3?`<button class="btn b-soft w" id="cancel" style="margin-top:10px">${b.cx?'اضغط تاني لتأكيد الإلغاء':'إلغاء الحجز'}</button>`:''}`;
+ const as=$('assign');if(as)as.onclick=async()=>{const id=$('d-drv').value;if(!id){toast('اختار سواق الأول');return}
+  const d=S.drivers.find(x=>x.id===id);let fresh=b;try{fresh=(await list('orders')).find(x=>x.id===b.id)||b}catch(e){}
+  const vid=$('d-veh').value;const nb={...fresh,driverId:id,drv:d.name,drvPhone:d.phone||'',vehicleId:vid,plate:$('d-plate').value.trim(),price:+$('d-price').value||0,log:[...(fresh.log||[])]};
+  if(!nb.token)nb.token=token();
+  if(nb.st===0){nb.st=1;nb.log.push(dmy(t0())+' '+hm()+' اتوزعت على '+d.name)}else nb.log.push(dmy(t0())+' '+hm()+' اتحدّثت: '+d.name);
+  as.disabled=true;try{await put(nb);Object.assign(b,nb);renderOps();toast('أمر التشغيل جاهز')}catch(e){as.disabled=false;toast('الحفظ ماتمش، جرّب تاني')}};
+ const vs=$('d-veh');if(vs){const gn=()=>{const v=S.vehicles.find(x=>x.id===vs.value);$('gacNote').textContent=S.gac&&vs.value===S.gac?'الرحلة دي على عربية GAC، فلما السواق يقفلها هتتسجل تشغيلة في GAC بالسعر ده لوحدها.':''};vs.onchange=()=>{const v=S.vehicles.find(x=>x.id===vs.value);if(v&&v.plate)$('d-plate').value=v.plate;gn()};gn()}
+ const cp=$('copy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(order(b));toast('اتنسخت')}catch(e){toast('النسخ مش متاح هنا، حدّد النص وانسخه')}};
+ const pb=$('pics');if(pb)pb.onclick=async()=>{pb.disabled=true;try{const ph=await call('GET','/api/orders/'+encodeURIComponent(b.id)+'/photos');const names=['برّه من قدام','برّه من ورا','الكنبة من جوّه','الشنطة'];$('picbox').innerHTML=ph.sort((x,y)=>x.side-y.side).map(x=>`<figure style="margin:0"><img src="${esc(x.img)}" alt="${names[x.side]||''}" style="width:100%;border-radius:12px;display:block"><figcaption class="mute" style="font-size:13px;text-align:center">${names[x.side]||''}</figcaption></figure>`).join('')||'<p class="mute">مفيش صور</p>'}catch(e){toast('الصور ماتحمّلتش')}finally{pb.disabled=false}};
+ const cx=$('cancel');if(cx)cx.onclick=async()=>{if(!b.cx){b.cx=1;renderDetail();setTimeout(()=>{b.cx=0;if(S.sel===b.id)renderDetail()},4000);return}
+  try{await call('DELETE','/api/rec/orders/'+encodeURIComponent(b.id));S.b=S.b.filter(x=>x.id!==b.id);S.sel=null;renderOps();toast('الحجز اتلغى')}catch(e){toast('الإلغاء ماتمش، جرّب تاني')}};
+}
+$('stats').onclick=e=>{const t=e.target.closest('[data-f]');if(!t)return;const f=+t.dataset.f;S.f=S.f===f?-1:f;renderOps()};
+$('list').onclick=e=>{const t=e.target.closest('[data-id]');if(!t)return;S.sel=t.dataset.id;renderOps();if(innerWidth<820)$('detail').scrollIntoView({behavior:'smooth'})};
+
+$('form').onsubmit=async e=>{e.preventDefault();
+ const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+ const id='RT-'+rnd(4);
+ const b={id,src:'واتساب',name:$('n-name').value.trim(),phone:$('n-phone').value.trim(),from:$('n-from').value.trim(),to:$('n-to').value.trim(),date:$('n-date').value,time:$('n-time').value,flight:$('n-flight').value.trim(),car:$('n-car').value,pax:+$('n-pax').value||1,bags:+$('n-bags').value||0,pay:$('n-pay').value,amt:$('n-amt').value.trim(),price:+$('n-price').value||0,vehicleId:'',note:$('n-note').value.trim(),st:0,ds:0,driverId:'',drv:'',drvPhone:'',plate:'',photos:0,token:token(),createdAt:Date.now(),log:[dmy(t0())+' '+hm()+' اتسجل من الواتساب']};
+ try{await put(b);S.b.push(b);S.sel=id;S.f=-1;e.target.reset();$('n-date').value=t1();toast('الحجز اتسجل ومستني سواق');location.hash='#ops'}
+ catch(err){toast('الحفظ ماتمش، جرّب تاني')}finally{btn.disabled=false}};
+
+function renderGacBox(){
+ const box=$('gacBox');if(!S.me||S.me.role!=='admin'){box.hidden=true;return}
+ box.hidden=false;$('gacSel').innerHTML='<option value="">مش محددة</option>'+(S.allVehicles||[]).map(v=>`<option value="${esc(v.id)}" ${v.id===S.gac?'selected':''}>${esc(v.name)}${v.plate?' · '+esc(v.plate):''}</option>`).join('');
+}
+$('gacSel').onchange=async e=>{try{await call('POST','/api/orders/gac',{vehicleId:e.target.value});S.gac=e.target.value;renderOps();toast('اتحفظت عربية GAC')}catch(err){toast('الحفظ ماتمش')}};
+$('xlsx').onclick=()=>{
+ if(!window.XLSX){toast('مكتبة الإكسل ماتحمّلتش، حدّث الصفحة');return}
+ const f=$('x-from').value,t=$('x-to').value;
+ const rows=S.b.filter(b=>(!f||b.date>=f)&&(!t||b.date<=t)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ if(!rows.length){toast('مفيش تشغيلات في الفترة دي');return}
+ const vn=id=>{const v=(S.allVehicles||[]).find(x=>x.id===id);return v?v.name:''};
+ const data=[['رقم الحجز','التاريخ','الساعة','الحالة','المصدر','العميل','واتساب العميل','من','إلى','الطيارة','نوع العربية','العربية','النمرة','GAC','السواق','الركاب','الشنط','الدفع','المبلغ اللي يتحصّل','السعر بالجنيه','ملاحظة'],
+  ...rows.map(b=>[b.id,b.date,b.time,ST[b.st]||'',b.src,b.name,b.phone,b.from,b.to,b.flight||'',b.car,vn(b.vehicleId),b.plate||'',S.gac&&b.vehicleId===S.gac?'أيوه':'',b.drv||'',b.pax,b.bags,b.pay==='paid'?'مدفوعة':'يحصّل',b.amt||'',Number(b.price)||0,b.note||''])];
+ // GAC and the other cars stay apart: each gets its own sheet and its own total.
+ const head=data[0],isG=r=>r[13]==='أيوه';
+ const sheet=(rows2,label)=>{const tot=rows2.filter(r=>r[3]!=='').reduce((a,r)=>a+(Number(r[19])||0),0),done=rows2.filter(r=>r[3]===ST[3]).reduce((a,r)=>a+(Number(r[19])||0),0);
+  return [head,...rows2,[],['الإجمالي ('+label+')','','','','','','','','','','','','','','','','','','',tot],['منها رحلات خلصت','','','','','','','','','','','','','','','','','','',done]]};
+ const X=window.XLSX,wb=X.utils.book_new();const cols=head.map((h,i)=>({wch:[10,11,7,14,8,20,16,24,24,9,9,16,12,6,14,6,6,8,14,10,24][i]||12}));
+ const body=data.slice(1);
+ [['GAC',body.filter(isG)],['العربيات التانية',body.filter(r=>!isG(r))]].forEach(([n,r])=>{const ws=X.utils.aoa_to_sheet(sheet(r,n));ws['!cols']=cols;X.utils.book_append_sheet(wb,ws,n)});
+ wb.Workbook={Views:[{RTL:true},{RTL:true}]};
+ const blob=new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='operations'+(f?'-'+f:'')+(t?'-'+t:'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+ toast('الملف جاهز');
+};
+function route(keep){
+ const h=location.hash.slice(1)||'ops';const v=h==='new'&&S.canWrite?'new':'ops';
+ ['ops','new'].forEach(x=>$('v-'+x).hidden=x!==v);
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ if(v==='ops')renderOps();
+ if(!keep)scrollTo(0,0);
+}
+$('today').textContent='النهارده '+dayName(t0());
+$('n-date').value=t1();
+addEventListener('hashchange',()=>route());
+route();load();
+setInterval(()=>{if(!document.hidden)load(true)},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
+}
+</script>
+</body>
+</html>
