@@ -10,6 +10,7 @@
     { href: '/orders.html', label: 'التشغيلات', ic: '<rect x="3" y="7" width="18" height="10" rx="3"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>', on: path === '/orders.html' && h !== '#new' },
     { href: '/orders.html#new', label: 'حجز واتساب جديد', ic: '<path d="M12 5v14M5 12h14"/>', on: path === '/orders.html' && h === '#new' },
     { href: '/ops.html', label: 'يوميات النقل والحجوزات', ic: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', on: path === '/ops.html' && q.indexOf('only=car') < 0 },
+    { href: '/customers.html', label: 'العملا', ic: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', on: path === '/customers.html' },
     { href: '/ops.html?only=car', label: 'GS4 Max (GAC)', ic: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', on: path === '/ops.html' && q.indexOf('only=car') >= 0, admin: true },
     { href: '/#users', label: 'المستخدمين', ic: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/>', on: path === '/' && h === '#users', admin: true }
   ];

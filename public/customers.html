@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العملا · رود تريب</title>
+<link rel="manifest" href="/manifest.webmanifest?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/trips.css?v=3">
+<style id="rtc-light">:root,:root[data-theme=dark]{color-scheme:light!important}</style>
+<style>
+.cwrap{max-width:1240px;margin:0 auto;padding:16px 16px 60px}
+.ctop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ctop h1{margin:0}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kp .card{padding:12px 14px}.kp span{display:block;font-size:13px;color:var(--mute)}.kp b{font-size:22px}
+.srch{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;margin-bottom:12px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:900px){.lay{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.cl{display:flex;flex-direction:column;gap:8px}
+.ci{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:12px 14px;border-radius:16px;border:0;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 20px rgba(10,59,56,.06);cursor:pointer;font:inherit;color:inherit}
+.ci.sel{outline:2px solid var(--teal)}
+.av{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--teal);font-weight:800}
+.ci .g{flex:1 1 auto;min-width:0}.ci .g b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ci .g small{color:var(--mute)}
+.ci .due{font-weight:800;color:var(--red);white-space:nowrap}.ci .ok{color:var(--mute);font-size:13px;white-space:nowrap}
+.det h2{margin:0 0 4px}.det .sub{color:var(--mute);margin:0 0 12px}
+.det .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.det .f{margin-bottom:10px}.det label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.det input,.det textarea,.det select{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.det textarea{min-height:80px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hr{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.hr small{display:block;color:var(--mute)}.hr .am{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--goldbg);color:var(--gold);margin-inline-start:6px}
+.empty{padding:22px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<main class="cwrap">
+  <div class="ctop"><h1>العملا</h1><span class="mute" id="sync">بيحمّل...</span></div>
+  <div class="kp" id="kp"></div>
+  <input class="srch" id="q" type="search" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر على عميل">
+  <div class="lay">
+    <div class="cl" id="list"></div>
+    <section class="card det" id="det"><p class="mute">اختار عميل من القايمة.</p></section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const dmy=s=>s?String(s).split('-').reverse().join('/'):'';
+const toast=t=>{const e=$('toast');if(!e)return;e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)};
+// one key per customer: the phone number's last 10 digits, or the name when there's no number
+const keyOf=(phone,name)=>{const d=String(phone||'').replace(/\D/g,'');return d.length>=7?'p'+d.slice(-10):'n'+String(name||'').trim().toLowerCase()};
+const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('00'))x=x.slice(2);else if(x.startsWith('0'))x='2'+x;return x};
+
+async function call(method,url,body){
+  const r=await fetch(url,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){location.href='/';throw new Error('login')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'error');return j;
+}
+const list=async col=>(await call('GET','/api/rec/'+col)).map(r=>({id:r.id,...r.data}));
+
+let C=[],sel=null,canWrite=false,isAdmin=false;
+async function load(){
+  try{
+    const me=await call('GET','/api/me');canWrite=['admin','manager','staff'].includes(me.role);isAdmin=me.role==='admin';
+    const [orders,trips,invoices,saved]=await Promise.all([list('orders').catch(()=>[]),list('trips').catch(()=>[]),list('invoices').catch(()=>[]),list('customers').catch(()=>[])]);
+    const M={};
+    const get=(phone,name)=>{const k=keyOf(phone,name);if(k==='n')return null;return M[k]=M[k]||{key:k,name:'',phone:'',items:[],invoices:[],sales:0,paid:0,last:''}};
+    // the transport diary: amounts and what was collected
+    trips.forEach(t=>{const c=get(t.phone,t.customer);if(!c)return;c.name=c.name||t.customer||'';c.phone=c.phone||t.phone||'';
+      const off=t.status==='cancelled';c.items.push({kind:'رحلة',date:t.date,time:t.time,from:t.from,to:t.to,price:num(t.price),paid:num(t.paid),off,src:t.orderId?'من التشغيلات':''});
+      if(!off){c.sales+=num(t.price);c.paid+=num(t.paid)}if((t.date||'')>c.last)c.last=t.date||''});
+    // operations board bookings that are not in the diary yet
+    const inDiary=new Set(trips.map(t=>t.orderId).filter(Boolean));
+    orders.forEach(o=>{if(inDiary.has(o.id))return;const c=get(o.phone,o.name);if(!c)return;c.name=c.name||o.name||'';c.phone=c.phone||o.phone||'';
+      c.items.push({kind:'تشغيلة',date:o.date,time:o.time,from:o.from,to:o.to,price:num(o.price),paid:null,off:false,src:o.id});if((o.date||'')>c.last)c.last=o.date||''});
+    invoices.forEach(i=>{const c=get(i.phone,i.customer);if(!c)return;c.name=c.name||i.customer||'';c.invoices.push(i)});
+    // details you saved on the customer (notes, nationality, source); kept in their own records
+    saved.forEach(s=>{const c=M[s.id]||(M[s.id]={key:s.id,name:'',phone:'',items:[],invoices:[],sales:0,paid:0,last:''});c.saved=s;if(s.name)c.name=s.name;if(s.phone)c.phone=s.phone});
+    C=Object.values(M).filter(c=>c.name||c.phone).map(c=>({...c,due:Math.max(0,c.sales-c.paid)}));
+    C.sort((a,b)=>b.due-a.due||String(b.last).localeCompare(String(a.last)));
+    $('sync').textContent=C.length+' عميل';
+    const owe=C.filter(c=>c.due>0);
+    $('kp').innerHTML=`<div class="card"><span>العملا</span><b>${C.length}</b></div><div class="card"><span>عليهم فلوس</span><b>${owe.length}</b></div><div class="card"><span>إجمالي المتبقي</span><b>${fmt(owe.reduce((s,c)=>s+c.due,0))}</b></div>`;
+    if(!sel&&C.length&&matchMedia('(min-width:900px)').matches)sel=C[0].key;
+    render();
+  }catch(e){if(e.message!=='login')$('sync').textContent='مش قادر يوصل للسيرفر'}
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const L=C.filter(c=>!q||(c.name+' '+c.phone).toLowerCase().includes(q));
+  $('list').innerHTML=L.length?L.slice(0,300).map(c=>`<button class="ci ${c.key===sel?'sel':''}" data-k="${esc(c.key)}"><span class="av">${esc((c.name||'؟').trim().charAt(0))}</span><span class="g"><b>${esc(c.name||'من غير اسم')}</b><small dir="ltr">${esc(c.phone)}</small> <small>· ${c.items.length} حجز</small></span>${c.due>0?`<span class="due">${fmt(c.due)}</span>`:'<span class="ok">مفيش فلوس</span>'}</button>`).join(''):'<div class="empty">مفيش عملا مطابقين</div>';
+  renderDet();
+}
+function renderDet(){
+  const c=C.find(x=>x.key===sel),D=$('det');
+  if(!c){D.innerHTML='<p class="mute">اختار عميل من القايمة.</p>';return}
+  const s=c.saved||{};
+  const items=c.items.slice().sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
+  D.innerHTML=`<h2>${esc(c.name||'من غير اسم')}</h2><p class="sub"><span dir="ltr">${esc(c.phone)}</span>${s.nationality?' · '+esc(s.nationality):''}${s.source?' · '+esc(s.source):''}</p>
+  <div class="kp"><div class="card"><span>حجوزات</span><b>${c.items.length}</b></div><div class="card"><span>اتحصّل</span><b>${fmt(c.paid)}</b></div><div class="card"><span>متبقي عليه</span><b style="color:${c.due>0?'var(--red)':'inherit'}">${fmt(c.due)}</b></div></div>
+  <div class="acts">${c.phone?`<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}">كلّمه واتساب</a>`:''}${canWrite?`<a class="btn b-teal" href="/orders.html#new" data-new="1">+ حجز جديد ليه</a>`:''}</div>
+  <h3>الحجوزات</h3><div class="hist">${items.length?items.map(i=>`<div class="hr"><div><b>${esc(i.from||'-')} ← ${esc(i.to||'-')}</b><small>${dmy(i.date)} ${esc(i.time||'')} · ${i.kind}${i.off?' · اتلغت':''}${i.src&&i.kind==='تشغيلة'?' · '+esc(i.src):''}</small></div><span class="am">${i.price?fmt(i.price):''}${i.paid!==null&&i.price>i.paid&&!i.off?`<small style="color:var(--red)">باقي ${fmt(i.price-i.paid)}</small>`:''}</span></div>`).join(''):'<div class="empty">مفيش حجوزات</div>'}</div>
+  <h3>الفواتير</h3><div class="hist">${c.invoices.length?c.invoices.map(i=>`<div class="hr"><div><b dir="ltr">${esc(i.no)}</b><small>${dmy(i.date)} · ${esc(i.status||'')}</small></div><span class="am">${fmt(num(i.total))} ${esc(i.currency||'EGP')}</span></div>`).join(''):'<div class="empty">مفيش فواتير</div>'}</div>
+  ${canWrite?`<h3>بيانات العميل</h3><form id="cf"><div class="two"><div class="f"><label for="c-nat">الجنسية</label><input id="c-nat" value="${esc(s.nationality||'')}"></div><div class="f"><label for="c-src">جه منين</label><input id="c-src" list="srcs" value="${esc(s.source||'')}" placeholder="واتساب، شركة، فيسبوك"></div></div>
+  <datalist id="srcs"><option value="واتساب"><option value="شركة"><option value="فيسبوك"><option value="إنستجرام"><option value="الموقع"><option value="معرفة"></datalist>
+  <div class="f"><label for="c-note">ملاحظات</label><textarea id="c-note">${esc(s.note||'')}</textarea></div><button class="btn b-teal" type="submit">احفظ بيانات العميل</button></form>`:''}`;
+  const f=$('cf');if(f)f.onsubmit=async e=>{e.preventDefault();const data={name:c.name,phone:c.phone,nationality:$('c-nat').value.trim(),source:$('c-src').value.trim(),note:$('c-note').value.trim(),updatedAt:Date.now()};
+    try{await call('PUT','/api/rec/customers/'+encodeURIComponent(c.key),{data});c.saved={id:c.key,...data};toast('اتحفظت بيانات العميل');renderDet()}catch(err){toast('الحفظ ماتمش، جرّب تاني')}};
+  const nb=D.querySelector('[data-new]');if(nb)nb.onclick=()=>{try{sessionStorage.setItem('rtcNewFor',JSON.stringify({name:c.name,phone:c.phone}))}catch(e){}};
+}
+$('q').addEventListener('input',render);
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;render();if(!matchMedia('(min-width:900px)').matches)$('det').scrollIntoView({behavior:'smooth',block:'start'})});
+load();
+}
+</script>
+<script src="/nav.js?v=4"></script>
+</body>
+</html>

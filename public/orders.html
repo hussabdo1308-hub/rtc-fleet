@@ -48,7 +48,7 @@
   <p class="mute">العميل حجز على الواتساب؟ اكتب بياناته هنا، فيظهر في لوحة التشغيلات بحالة مستني سواق.</p>
   <form class="card" id="form">
     <div class="two">
-      <div class="f"><label for="n-name">اسم العميل</label><input id="n-name" required></div>
+      <div class="f"><label for="n-name">اسم العميل</label><input id="n-name" required list="custs" autocomplete="off"><datalist id="custs"></datalist></div>
       <div class="f"><label for="n-phone">واتساب العميل</label><input id="n-phone" required inputmode="tel" dir="ltr" placeholder="+20 100 000 0000"></div>
     </div>
     <div class="two">
@@ -118,7 +118,7 @@ async function load(quiet){
     S.allVehicles=v;
     S.b=b;S.drivers=d.filter(x=>x.active!==false);S.vehicles=v.filter(x=>x.active!==false);S.me=me;
     S.canWrite=['admin','manager','staff'].includes(me.role);document.body.classList.toggle('ro',!S.canWrite);
-    renderGacBox();
+    renderGacBox();custIndex();
     if(!S.sel&&b.length)S.sel=b.slice().sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0].id;
     $('sync').textContent='محدّث '+hm();
     const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
@@ -238,21 +238,35 @@ $('xlsx').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='operations'+(f?'-'+f:'')+(t?'-'+t:'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
  toast('الملف جاهز');
 };
+// Customers: pick a known customer (by name or number) and the rest fills in by itself.
+const ckey=(p,n)=>{const d=String(p||'').replace(/\D/g,'');return d.length>=7?'p'+d.slice(-10):'n'+String(n||'').trim().toLowerCase()};
+function custIndex(){
+ const M={};(S.trips||[]).concat(S.b.map(o=>({customer:o.name,phone:o.phone}))).forEach(x=>{const n=(x.customer||'').trim(),p=(x.phone||'').trim();if(!n&&!p)return;const k=ckey(p,n);M[k]=M[k]||{name:n,phone:p};if(!M[k].name)M[k].name=n;if(!M[k].phone)M[k].phone=p});
+ S.cust=Object.values(M);const dl=$('custs');if(dl)dl.innerHTML=S.cust.filter(c=>c.name).slice(0,500).map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join('');
+}
+function fillFromCust(){
+ const nm=$('n-name'),ph=$('n-phone');if(!nm||!ph)return;
+ nm.addEventListener('change',()=>{const c=(S.cust||[]).find(x=>x.name&&x.name===nm.value.trim());if(c&&c.phone&&!ph.value.trim())ph.value=c.phone});
+ ph.addEventListener('change',()=>{const k=ckey(ph.value,'');const c=(S.cust||[]).find(x=>ckey(x.phone,'')===k);if(c&&c.name&&!nm.value.trim())nm.value=c.name});
+}
+function prefillNew(){try{const j=sessionStorage.getItem('rtcNewFor');if(!j)return;sessionStorage.removeItem('rtcNewFor');const c=JSON.parse(j);if(c.name)$('n-name').value=c.name;if(c.phone)$('n-phone').value=c.phone}catch(e){}}
+
 function route(keep){
  const h=location.hash.slice(1)||'ops';const v=h==='new'&&S.canWrite?'new':'ops';
  ['ops','new'].forEach(x=>$('v-'+x).hidden=x!==v);
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
  if(v==='ops')renderOps();
+ if(v==='new')prefillNew();
  if(!keep)scrollTo(0,0);
 }
 $('today').textContent='النهارده '+dayName(t0());
 $('n-date').value=t1();
 addEventListener('hashchange',()=>route());
-route();load();
+fillFromCust();route();load();list('trips').then(t=>{S.trips=t;custIndex()}).catch(()=>{});
 setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 </script>
-<script src="/nav.js?v=3"></script>
+<script src="/nav.js?v=4"></script>
 </body>
 </html>

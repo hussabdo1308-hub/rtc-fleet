@@ -22,7 +22,7 @@ const CAR_TABLES = {
   car_debts: { cols: ['name','kind','monthly','count','total','due_day','note'], order: 'created_at.asc' },
   car_payments: { cols: ['debt_id','pay_date','amount','note'], order: 'pay_date.desc' },
 };
-const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg', 'orders'];
+const REC_COLS = ['trips', 'vehicles', 'drivers', 'invoices', 'ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg', 'orders', 'customers'];
 const REC_ADMIN = ['ledger', 'costs', 'carruns', 'carcosts', 'cardebts', 'carpays', 'carcfg'];
 const REC_WRITE_ROLES = ['admin', 'manager', 'staff'];
 const NUMERIC = new Set(['price','km','amount','monthly','count','total','due_day']);
@@ -509,8 +509,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);
     }
-    if (url.pathname === '/orders.html' || url.pathname.startsWith('/trip/')) {
-      const file = url.pathname === '/orders.html' ? 'orders.html' : 'trip.html';
+    if (url.pathname === '/orders.html' || url.pathname === '/customers.html' || url.pathname.startsWith('/trip/')) {
+      const file = url.pathname.startsWith('/trip/') ? 'trip.html' : url.pathname.slice(1);
       const html = await readFile(path.join(here, 'public', file));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);

@@ -154,6 +154,7 @@
   <div class="tabs">
     <button class="ghost" data-tab="orders">التشغيلات</button>
     <button class="ghost" data-tab="bookings">الحجوزات</button>
+    <button class="ghost" data-tab="customers">العملا</button>
     <button class="ghost adminOnly hidden" data-tab="users">المستخدمين</button>
     <button class="ghost adminOnly hidden" data-tab="car">GS4 Max</button>
   </div>
@@ -162,6 +163,7 @@
     <a class="main" href="/orders.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3"/><path d="M6 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span><span>التشغيلات<small>الحجوزات الجديدة واختيار السواق والعربية</small></span></a>
     <a href="/orders.html#new"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>حجز واتساب جديد<small>سجّل حجز جه على الواتساب</small></span></a>
     <a href="/ops.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><span>يوميات النقل<small>الحجوزات والحسابات</small></span></a>
+    <a href="/customers.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span>العملا<small>كل عميل وحجوزاته واللي عليه</small></span></a>
     <a class="adminOnly hidden" href="/ops.html?only=car"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span>GS4 Max<small>حسابات عربية GAC</small></span></a>
     <button type="button" class="adminOnly hidden" data-tab="users"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.4 3.5 5.5"/></svg></span><span>المستخدمين<small>إضافة موظف ورقم سري جديد</small></span></button>
   </div>
@@ -175,6 +177,10 @@
     <a class="mobile-only" href="/orders.html" style="display:block;text-align:center;padding:18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:17px">فتح لوحة التشغيلات</a>
     <a class="mobile-only" href="/orders.html#new" style="display:block;text-align:center;padding:16px;border-radius:12px;border:1px solid var(--line);color:var(--accent);font-weight:700;text-decoration:none;font-size:16px;margin-top:10px">+ حجز واتساب جديد</a>
     <iframe class="desk-only opsframe" data-src="/orders.html" title="لوحة التشغيلات"></iframe>
+  </section>
+
+  <section id="tab-customers" class="hidden">
+    <iframe class="desk-only opsframe" data-src="/customers.html" title="العملا"></iframe>
   </section>
 
   <section id="tab-users" class="hidden">
@@ -251,7 +257,7 @@ function showApp() {
   document.querySelectorAll('.adminOnly').forEach((el) => el.classList.toggle('hidden', me.role !== 'admin'));
   document.querySelectorAll('.writeOnly').forEach((el) => el.classList.toggle('hidden', !['admin','manager','staff'].includes(me.role)));
   const want = (location.hash || '').slice(1);
-  switchTab(['orders','bookings','users','car'].includes(want) && (want !== 'users' && want !== 'car' || me.role === 'admin') ? want : 'orders');
+  switchTab(['orders','bookings','customers','users','car'].includes(want) && (want !== 'users' && want !== 'car' || me.role === 'admin') ? want : 'orders');
 }
 
 function activeFrame() {
@@ -269,7 +275,7 @@ function fitFrames() {
   f.style.height = Math.max(320, h) + 'px';
 }
 function switchTab(name) {
-  ['orders','bookings','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  ['orders','bookings','customers','users','car'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
   if (name === 'users') loadUsers();
   const f = activeFrame();
   if (f) {
@@ -281,7 +287,7 @@ function switchTab(name) {
 window.addEventListener('resize', fitFrames);
 document.addEventListener('toggle', fitFrames, true);
 // On a phone the sections open as their own page (with a top bar to move between sections), so go straight there.
-const PAGE = { orders: '/orders.html', bookings: '/ops.html', car: '/ops.html?only=car' };
+const PAGE = { orders: '/orders.html', bookings: '/ops.html', customers: '/customers.html', car: '/ops.html?only=car' };
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   const t = b.dataset.tab;
   if (PAGE[t] && matchMedia('(max-width:700px)').matches) { location.href = PAGE[t]; return; }
@@ -397,6 +403,6 @@ async function boot() {
 $('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
-<script src="/nav.js?v=3"></script>
+<script src="/nav.js?v=4"></script>
 </body>
 </html>
