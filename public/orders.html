@@ -133,6 +133,7 @@ async function load(quiet){
     S.b=b;S.drivers=d.filter(x=>x.active!==false);S.vehicles=v.filter(x=>x.active!==false);S.me=me;
     S.canWrite=['admin','manager','staff'].includes(me.role);document.body.classList.toggle('ro',!S.canWrite);
     renderGacBox();custIndex();
+    const want=new URLSearchParams(location.search).get('sel');if(want&&b.some(x=>x.id===want)&&!S.selFromUrl){S.sel=want;S.selFromUrl=1;S.f=-1}
     if(!S.sel&&b.length)S.sel=b.slice().sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0].id;
     $('sync').textContent='محدّث '+hm();
     const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);

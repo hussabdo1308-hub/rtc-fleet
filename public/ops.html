@@ -436,6 +436,7 @@ function tripCard(t){
     <div class="actions">${next}
       ${due>0&&t.status!=='cancelled'?`<button class="btn small w" data-act="collect" data-id="${t.id}">اتحصّل بالكامل</button>`:''}
       ${link?`<a class="btn small" href="${link}" target="_blank" rel="noopener">ابعت للسواق واتساب</a>`:''}
+      <button class="btn small primary w" data-act="to-board" data-id="${t.id}">أمر تشغيل للسواق</button>
       <button class="btn small w" data-act="inv-trip" data-id="${t.id}">فاتورة</button><button class="btn small w" data-act="edit-trip" data-id="${t.id}">تعديل</button></div>
   </article>`;
 }
@@ -549,7 +550,7 @@ function tripForm(t={}){
     ${sel('السواق','driverId',dOpts,t.driverId||'')}${sel('العربية','vehicleId',vOpts,t.vehicleId||'')}
     ${isAdmin?costFields(t.id):''}
     <label class="f full">ملاحظات (رقم الطيارة، لافتة الاستقبال، شنط...)<textarea id="f_notes" name="notes" rows="2">${esc(t.notes||'')}</textarea></label>
-    ${t.id?'':`<label class="f full" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" name="toBoard" value="1" checked style="width:22px;height:22px">ابعته للوحة التشغيلات عشان توزّعه على سواق وتاخد لينك صفحة السواق</label>`}
+    ${t.id?'':`<label class="f full" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" name="toBoard" value="1" checked style="width:22px;height:22px">طلّع أمر تشغيل للسواق بعد الحفظ (رسالة السواق ولينك صفحته، والرحلة تتابعها لايف في التشغيلات)</label>`}
   </div><div class="fa"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button><span class="sp"></span>${delBtn('del-trip',t.id)}</div></form>`);
 }
 function vehicleForm(v={}){
@@ -594,11 +595,7 @@ document.addEventListener('submit',e=>{
   guard(async()=>{
     const sid=await save(COLMAP[kind],rec);
     if(kind==='trip'&&isAdmin)await save('costs',{id:sid,vehicleCost:num(fd.vehicleCost),driverFee:num(fd.driverFee),cardsCost:num(fd.cardsCost),otherCost:num(fd.otherCost)});
-     if(kind==='trip'&&!id&&fd.toBoard==='1'){try{
-       const oid='RT-'+Date.now().toString(36).toUpperCase().slice(-6);
-       await fetch('/api/rec/orders/'+encodeURIComponent(oid),{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{id:oid,tripId:sid,src:rec.source||'',name:rec.customer,phone:rec.phone,from:rec.from,to:rec.to,date:rec.date,time:rec.time||'',flight:rec.flight||'',car:'سيدان',pax:+rec.pax||1,bags:0,pay:num(rec.paid)>=num(rec.price)&&num(rec.price)>0?'paid':'cash',amt:num(rec.price)-num(rec.paid)>0?fmt(num(rec.price)-num(rec.paid))+' جنيه':'',price:num(rec.price),st:0,ds:0,log:[],createdAt:Date.now(),updatedAt:Date.now()}})});
-       toast('اتحفظ واتبعت للوحة التشغيلات');
-     }catch(e){toast('اتحفظ، بس ماتبعتش للوحة التشغيلات')}}
+     if(kind==='trip'&&!id&&fd.toBoard==='1'){closeSheet();toast('اتحفظ، بيفتح أمر التشغيل...');await toBoard(sid,{...rec,id:sid});return}
     closeSheet();toast('اتحفظ')});
 });
 document.addEventListener('click',e=>{
@@ -629,6 +626,7 @@ document.addEventListener('click',e=>{
     case'show-inv':showInvoice(byId('invoices',id));break;
     case'edit-inv':invForm((curInv&&curInv.id===id)?curInv:byId('invoices',id));break;
     case'inv-trip':invFromTrip(id);break;
+    case'to-board':toBoard(id);break;
     case'del-inv':del('invoices','اتحذفت الفاتورة');break;
     case'add-line':$('#lines').insertAdjacentHTML('beforeend',lineRow());break;
     case'rm-line':{if(document.querySelectorAll('.lrow').length>1)b.closest('.lrow').remove();break}
@@ -1006,6 +1004,28 @@ async function invFromOrder(oid){
     lines:[{desc:o.flight?'Airport Transfer'+(o.flight?' · Flight '+o.flight:''):'Private Transfer',when:dmy(o.date)+(o.time?' '+o.time:''),
       vehicle:(v?v.name:(o.car||''))+(o.plate?' · '+o.plate:''),pickup:o.from||'',dropoff:o.to||'',amount:num(o.price)}]});
 }
+// Operation order for the driver from any booking (any date): makes (or reuses) its card on the operations
+// board with the booking's driver and car, then opens it there, where the driver message, link and WhatsApp live.
+async function toBoard(tid,tt){
+  const t=tt||byId('trips',tid);if(!t)return;
+  const api=(m,u,b)=>fetch(u,{method:m,credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  try{
+    const all=(await api('GET','/api/rec/orders')).map(r=>({id:r.id,...r.data}));
+    const ex=all.find(o=>o.tripId===tid);
+    if(ex){location.href='/orders.html?sel='+encodeURIComponent(ex.id);return}
+    const d=byId('drivers',t.driverId),v=byId('vehicles',t.vehicleId);
+    const b=crypto.getRandomValues(new Uint8Array(12));const token=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const oid='RT-'+Date.now().toString(36).toUpperCase().slice(-6);
+    const rest=num(t.price)-num(t.paid);
+    const o={tripId:tid,src:t.source||'',name:t.customer||'',phone:t.phone||'',from:t.from||'',to:t.to||'',date:t.date,time:t.time||'',flight:t.flight||'',car:v?(v.type||v.name):'سيدان',pax:+t.pax||1,bags:0,
+      pay:num(t.price)>0&&rest<=0?'paid':'cash',amt:rest>0?fmt(rest)+' جنيه':'',price:num(t.price),
+      driverId:d?d.id:'',drv:d?d.name:'',drvPhone:d?(d.phone||''):'',vehicleId:v?v.id:'',plate:v?(v.plate||''):'',
+      st:d?1:0,ds:0,token,log:d?[dmy(ymd(new Date()))+' اتوزعت على '+d.name+' من الحجوزات']:[],createdAt:Date.now(),updatedAt:Date.now()};
+    await api('PUT','/api/rec/orders/'+encodeURIComponent(oid),{data:o});
+    location.href='/orders.html?sel='+encodeURIComponent(oid);
+  }catch(e){toast('مش قادر يعمل أمر التشغيل دلوقتي، جرّب تاني')}
+}
+
 const INV_ORDER=new URLSearchParams(location.search).get('invOrder');
 const ONLY=new URLSearchParams(location.search).get('only');
 if(ONLY){ view=ONLY; document.body.style.paddingBottom='0'; }
