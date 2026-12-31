@@ -9,7 +9,11 @@ body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),tra
 .btn{border-radius:12px}
 .btn.primary{background:linear-gradient(135deg,#0f7a70,#0a3b38);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(10,59,56,.22)}
 .tab[aria-current="true"]{color:var(--accent);border-bottom-color:var(--gold)}
-.top{background:var(--bg)!important}
+.top{background:linear-gradient(135deg,#0f5e57,#0a3b38)!important;border-bottom:0!important;padding-top:6px!important;padding-inline:12px}
+.top .tab{color:#cfe7e3}
+.top .tab[aria-current="true"]{color:#fff;border-bottom-color:#c08a2b}
+.top .sync,.top .brand h1{color:#fff}
+.top .tabs{margin-top:4px}
 body.has-rtcnav .top{position:static}
 body.has-rtcnav .brand{display:none}
 #view.anim{animation:rtcin .2s ease-out}
