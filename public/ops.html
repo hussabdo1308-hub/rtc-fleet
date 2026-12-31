@@ -1,8 +1,9 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><meta name="theme-color" content="#0a3b38"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="R.T.C"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="rtc-theme">
+:root,html{color-scheme:light!important}
 /* Road Trip look (same colours and soft light as the trial version) */
-:root{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff;--gold:#a8741b}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0c1716;--surface:#132322;--ink:#e9f1ef;--muted:#9cb0ad;--line:#23403d;--accent:#4cc3bd;--accent-ink:#06201e}}
-:root[data-theme="dark"]{--bg:#0c1716;--surface:#132322;--ink:#e9f1ef;--muted:#9cb0ad;--line:#23403d;--accent:#4cc3bd;--accent-ink:#06201e}
+:root{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff;--accent-soft:#e3efed;--gold:#a8741b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff}}
+:root[data-theme="dark"],:root[data-theme="light"]{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff}
 body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),transparent 60%),var(--bg)!important;background-attachment:fixed!important}
 .kpi,.trip,.panel{border-color:transparent!important;border-radius:18px!important;box-shadow:0 1px 0 var(--line),0 6px 20px rgba(10,59,56,.07)}
 .btn{border-radius:12px}
@@ -114,20 +115,6 @@ body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),tra
   --accent:#0b6e6e; --accent-ink:#ffffff; --accent-soft:#d8efee;
   --warn:#8a5200; --warn-soft:#fdeccd; --bad:#b3261e; --bad-soft:#fbdedb; --good:#1b7a3d; --good-soft:#d9f0e0;
   --font:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0f1a1f; --surface:#17262d; --ink:#e6eef1; --muted:#97aab3; --line:#2a3d46;
-    --accent:#4cc3bd; --accent-ink:#06201f; --accent-soft:#17403f;
-    --warn:#f0b45a; --warn-soft:#3b2d12; --bad:#ff8f86; --bad-soft:#401c19; --good:#6fd292; --good-soft:#173a25;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0f1a1f; --surface:#17262d; --ink:#e6eef1; --muted:#97aab3; --line:#2a3d46;
-  --accent:#4cc3bd; --accent-ink:#06201f; --accent-soft:#17403f;
-  --warn:#f0b45a; --warn-soft:#3b2d12; --bad:#ff8f86; --bad-soft:#401c19; --good:#6fd292; --good-soft:#173a25;
-  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;
