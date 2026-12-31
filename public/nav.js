@@ -87,17 +87,24 @@
     pushBtn.addEventListener('click', function () {
       if (Notification.permission === 'denied') { alertBox('الإشعارات مقفولة من الموبايل. افتح إعدادات الموقع في كروم (القفل جنب العنوان) وخلّي الإشعارات "مسموح"، وبعدين دوس هنا تاني.'); return; }
       pushLabel('بيشغّل الإشعارات...');
+      // ask the phone first, while the tap is fresh (Android can ignore a late ask)
+      var permP = Notification.permission === 'granted' ? Promise.resolve('granted') : Notification.requestPermission();
       var reg;
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (r) { reg = r; return navigator.serviceWorker.ready; })
-        .then(function () { return Notification.requestPermission(); })
-        .then(function (perm) { if (perm !== 'granted') throw new Error('denied'); return fetch('/api/push/key', { credentials: 'same-origin' }).then(function (r) { return r.json(); }); })
+      Promise.resolve(permP).then(function (perm) { if (perm !== 'granted') throw new Error('denied'); return navigator.serviceWorker.register('/sw.js', { scope: '/' }); })
+        .then(function (r) { reg = r; return navigator.serviceWorker.ready; })
+        .then(function (r) { reg = r || reg; return fetch('/api/push/key', { credentials: 'same-origin', cache: 'no-store' }).then(function (x) { return x.json(); }); })
         .then(function (k) { if (!k.enabled || !k.key) throw new Error('off'); return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) }); }); })
         .then(function (sub) { return fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }); })
-        .then(function (r) { if (!r.ok) throw new Error('save'); pushLabel('الإشعارات شغالة (اضغط للتجربة)'); })
-        .catch(function (e) { pushLabel('شغّل الإشعارات'); alertBox(e && e.message === 'denied' ? 'لازم تدوس "سماح" لما الموبايل يسألك عن الإشعارات.' : e && e.message === 'off' ? 'الإشعارات لسه بتتجهّز على السيرفر، جرّب كمان دقيقتين.' : 'ماقدرتش أشغّل الإشعارات دلوقتي، جرّب تاني.'); });
+        .then(function (r) { if (!r.ok) throw new Error('save'); return r.json(); })
+        .then(function (j) {
+          pushLabel('الإشعارات شغالة (اضغط للتجربة)');
+          if (j && j.sent) alertBox('اتبعت إشعار تجربة دلوقتي. لو ماظهرش خلال دقيقة، يبقى الموبايل نفسه قافل إشعارات كروم أو التطبيق.');
+          else alertBox('السيرفر ماقدرش يبعت الإشعار (' + ((j && j.status) || '') + ' ' + ((j && j.error) || '').slice(0, 80) + '). صوّر الرسالة دي وابعتها.');
+        })
+        .catch(function (e) { pushLabel('شغّل الإشعارات'); var m = e && e.message; alertBox(m === 'denied' ? 'لازم تدوس "سماح" لما الموبايل يسألك عن الإشعارات.' : m === 'off' ? 'الإشعارات لسه بتتجهّز على السيرفر، جرّب كمان دقيقتين.' : 'ماقدرتش أشغّل الإشعارات (' + String(m || e).slice(0, 80) + '). صوّر الرسالة دي وابعتها.'); });
     });
   }
-  function alertBox(t) { var d = document.createElement('div'); d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:2000;background:#0a3b38;color:#fff;padding:14px 16px;border-radius:14px;font:600 15px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.3)'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 6000); }
+  function alertBox(t) { var d = document.createElement('div'); d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:2000;background:#0a3b38;color:#fff;padding:14px 16px;border-radius:14px;font:600 15px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.3)'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 12000); }
   bar.querySelector('.rn-out').addEventListener('click', function () {
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { location.href = '/'; });
   });

@@ -239,21 +239,37 @@ function pushSetup() {
   })().catch((e) => { console.error('push setup failed', e); pushReady = null; return null; });
   return pushReady;
 }
-async function notify(title, body, url = '/') {
+const pushLog = []; // last send results, to see why a phone got nothing
+function logPush(x) { pushLog.unshift({ at: new Date().toISOString(), ...x }); pushLog.length = Math.min(pushLog.length, 20); }
+async function sendOne(sub, payload) {
   try {
-    if (!(await pushSetup())) return;
+    const r = await webpush.sendNotification(sub, payload, { TTL: 86400, urgency: 'high' });
+    const out = { ok: true, status: r && r.statusCode, host: new URL(sub.endpoint).host };
+    logPush(out); return out;
+  } catch (e) {
+    const out = { ok: false, status: e && e.statusCode, error: String((e && (e.body || e.message)) || e).slice(0, 300), host: (() => { try { return new URL(sub.endpoint).host; } catch { return ''; } })() };
+    logPush(out); return out;
+  }
+}
+async function notify(title, body, url = '/', onlyId = null) {
+  try {
+    if (!(await pushSetup())) { logPush({ ok: false, error: 'push not set up (web-push missing or key failed)' }); return []; }
     const subs = await sb('GET', 'app_records', { query: '?col=eq.pushsubs&select=id,data&limit=500' });
     const payload = JSON.stringify({ title, body, url, tag: 'rtc-' + Date.now() });
-    await Promise.all(subs.filter((r) => r.data && r.data.sub && !r.data.dead).map(async (r) => {
-      try { await webpush.sendNotification(r.data.sub, payload, { TTL: 86400, urgency: 'high' }); }
-      catch (e) {
+    return await Promise.all(subs.filter((r) => r.data && r.data.sub && !r.data.dead && (!onlyId || r.id === onlyId)).map(async (r) => {
+      const out = await sendOne(r.data.sub, payload);
+      // remember what the push service last said for this phone (no keys, only the answer)
+      await sb('POST', 'app_records', { body: { col: 'pushsubs', id: r.id, data: { ...r.data, last: { at: Date.now(), ok: out.ok, status: out.status || null, error: out.ok ? null : String(out.error || '').slice(0, 160) } }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' }).catch(() => {});
+      if (!out.ok) {
+        const e = { statusCode: out.status };
         // the phone removed this subscription: stop sending to it (kept, only marked)
         if (e && (e.statusCode === 404 || e.statusCode === 410)) {
           await sb('POST', 'app_records', { body: { col: 'pushsubs', id: r.id, data: { ...r.data, dead: true, deadAt: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' }).catch(() => {});
-        } else console.error('push failed', e && e.statusCode);
+        } else console.error('push failed', out.status, out.error);
       }
+      return out;
     }));
-  } catch (e) { console.error('notify failed', e); }
+  } catch (e) { console.error('notify failed', e); logPush({ ok: false, error: String(e && e.message || e).slice(0, 200) }); return []; }
 }
 const money = (n) => (Number(n) || 0).toLocaleString('en-US');
 const ST_AR = { new: 'جديد', confirmed: 'مؤكد', ongoing: 'في الطريق', done: 'تم', cancelled: 'اتلغى' };
@@ -394,6 +410,14 @@ async function handleApi(req, res, url) {
   }
 
   // Health check for keep-alive pings: also touches the database so it never goes idle.
+  // Public, no names or keys: is push set up, how many phones, and what the push service last answered.
+  if (p === '/api/push/health' && method === 'GET') {
+    const key = await pushSetup();
+    let subs = [];
+    try { subs = await sb('GET', 'app_records', { query: '?col=eq.pushsubs&select=data&limit=500' }); } catch {}
+    return send(res, 200, { installed: !!webpush, key: !!key, phones: subs.filter((r) => r.data && !r.data.dead).length, stopped: subs.filter((r) => r.data && r.data.dead).length,
+      phonesLast: subs.filter((r) => r.data).map((r) => ({ host: (() => { try { return new URL(r.data.sub.endpoint).host; } catch { return ''; } })(), dead: !!r.data.dead, since: r.data.at ? new Date(r.data.at).toISOString() : null, last: r.data.last ? { ...r.data.last, at: new Date(r.data.last.at).toISOString() } : null })) });
+  }
   if (p === '/api/health') {
     let db = true;
     try { await sb('GET', 'app_users', { query: '?select=id&limit=1' }); } catch { db = false; }
@@ -499,14 +523,22 @@ async function handleApi(req, res, url) {
     const key = await pushSetup();
     return send(res, 200, { enabled: !!key, key: key || '' });
   }
+  if (p === '/api/push/status' && method === 'GET') {
+    const key = await pushSetup();
+    let subs = [];
+    try { subs = await sb('GET', 'app_records', { query: '?col=eq.pushsubs&select=id,data&limit=500' }); } catch {}
+    return send(res, 200, { installed: !!webpush, key: !!key, phones: subs.filter((r) => r.data && !r.data.dead).length, stopped: subs.filter((r) => r.data && r.data.dead).length, last: pushLog.slice(0, 10) });
+  }
   if (p === '/api/push/subscribe' && method === 'POST') {
     const b = await readBody(req);
     const sub = b && b.sub;
     if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return send(res, 400, { error: 'الاشتراك مش مظبوط' });
     const sid = createHmac('sha256', 'pushsub').update(sub.endpoint).digest('hex').slice(0, 32);
     await sb('POST', 'app_records', { body: { col: 'pushsubs', id: sid, data: { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, userId: me.id, who: me.full_name || me.username, at: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
-    setTimeout(() => notify('الإشعارات اشتغلت', 'هيوصلك تنبيه مع كل حركة: حجز، تشغيلة، سواق، أو فلوس.', '/'), 0);
-    return send(res, 200, { ok: true });
+    // send the test to this phone now and tell the page what the push service answered
+    const res2 = await notify('الإشعارات اشتغلت', 'هيوصلك تنبيه مع كل حركة: حجز، تشغيلة، سواق، أو فلوس.', '/', sid);
+    const r0 = res2[0] || { ok: false, error: 'not sent' };
+    return send(res, 200, { ok: true, sent: !!r0.ok, status: r0.status || null, error: r0.ok ? null : (r0.error || null) });
   }
 
   if (p.startsWith('/api/rec/')) {
