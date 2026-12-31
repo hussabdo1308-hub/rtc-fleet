@@ -366,6 +366,7 @@ async function init(){
     cols.forEach(c=>{
       db.collection(c).onSnapshot(s=>{
         state[c]=s.docs.map(d=>({id:d.id,...d.data()}));
+        if(c==='drivers'||c==='vehicles')fillFormLists();
         if(!s.metadata.fromCache){loaded[c]=true;if(cols.every(k=>loaded[k])){clearTimeout(timer);$('#sync').textContent='محفوظ ومشترك مع الفريق'}}
         render();
       },e=>{clearTimeout(timer);$('#sync').textContent='الاتصال بالبيانات اتقطع'});
@@ -382,6 +383,14 @@ function setup(){
 
 /* ---------- helpers ---------- */
 const byId=(col,id)=>state[col].find(x=>x.id===id);
+// The booking form can open before drivers and cars have loaded (slow phone or network): fill its lists when they arrive, keeping the choice.
+function fillFormLists(){
+  const put=(id,empty,rows)=>{const s=document.getElementById(id);if(!s)return;const cur=s.value;
+    s.innerHTML=[['',empty],...rows].map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(cur)?'selected':''}>${esc(t)}</option>`).join('');};
+  const d=document.getElementById('f_driverId'),v=document.getElementById('f_vehicleId');
+  if(d&&d.options.length<=1)put('f_driverId','مش محدد',state.drivers.filter(x=>x.active!==false||x.id===d.value).map(x=>[x.id,x.name]));
+  if(v&&v.options.length<=1&&!v.closest('form')?.querySelector('[name=category]'))put('f_vehicleId','مش محددة',state.vehicles.filter(x=>x.active!==false||x.id===v.value).map(x=>[x.id,x.name+(x.plate?' - '+x.plate:'')]));
+}
 const tripsOn=d=>state.trips.filter(t=>t.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const ledgerOn=d=>state.ledger.filter(l=>l.date===d);
 const costOf=id=>state.costs.find(c=>c.id===id)||{};
@@ -1044,7 +1053,7 @@ if(window.top!==window){
   if(ONLY){ const t=document.getElementById('tabs'); if(t) t.hidden=true; }
 }
 
-Promise.resolve(init()).then(()=>{if(INV_ORDER)invFromOrder(INV_ORDER);else if(new URLSearchParams(location.search).get('new')==='1'){view='today';render();tripForm()}});
+Promise.resolve(init()).then(()=>{if(INV_ORDER)invFromOrder(INV_ORDER);else if(new URLSearchParams(location.search).get('new')==='1'){view='today';render();const t0=Date.now();(function go(){if((loaded.drivers&&loaded.vehicles)||Date.now()-t0>6000)tripForm();else setTimeout(go,150)})()}});
 </script>
 
 <script src="/nav.js?v=13"></script>
