@@ -54,6 +54,7 @@ body{display:flex;flex-direction:column;background:#f4f1ea;color:#10201f;font:60
   }
   document.getElementById('seg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
   addEventListener('hashchange', () => show(location.hash.slice(1)));
+  fetch('/api/me', { credentials: 'same-origin' }).then(r => { if (r.status === 401) location.href = '/'; }).catch(() => {});
   show(location.hash.slice(1) || 'ops');
 }
 </script>
