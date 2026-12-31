@@ -106,6 +106,7 @@
   }
   function alertBox(t) { var d = document.createElement('div'); d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:2000;background:#0a3b38;color:#fff;padding:14px 16px;border-radius:14px;font:600 15px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 10px 30px rgba(0,0,0,.3)'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 12000); }
   bar.querySelector('.rn-out').addEventListener('click', function () {
+    try { sessionStorage.clear(); } catch (e) {}
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { location.href = '/'; });
   });
   var adm = bar.querySelectorAll('[data-admin]');

@@ -124,18 +124,28 @@ async function call(method,url,body){
 const list=async col=>(await call('GET','/api/rec/'+col)).map(r=>({id:r.id,...r.data}));
 async function put(b){const {id,...data}=b;data.updatedAt=Date.now();await call('PUT','/api/rec/orders/'+encodeURIComponent(id),{data})}
 const find=id=>S.b.find(x=>x.id===id);
+// Last loaded board, kept only in this app window (cleared on sign-out), so coming back shows it at once while fresh data loads.
+const CK='rtcBoardCache1';
+function saveCache(){try{if(S.me)sessionStorage.setItem(CK,JSON.stringify({at:Date.now(),b:S.b,d:S.drivers,v:S.allVehicles||[],me:S.me,gac:S.gac||'',sel:S.sel}))}catch(e){}}
+function restoreCache(){try{const c=JSON.parse(sessionStorage.getItem(CK)||'null');if(!c||!c.me||Date.now()-c.at>12*3600e3)return false;
+  S.b=c.b||[];S.drivers=c.d||[];S.allVehicles=c.v||[];S.vehicles=S.allVehicles.filter(x=>x.active!==false);S.me=c.me;S.gac=c.gac||'';
+  if(!new URLSearchParams(location.search).get('sel'))S.sel=c.sel&&S.b.some(x=>x.id===c.sel)?c.sel:null;
+  S.canWrite=['admin','manager','staff'].includes(S.me.role);document.body.classList.toggle('ro',!S.canWrite);
+  try{renderGacBox();custIndex()}catch(e){}
+  $('sync').textContent='بيحدّث...';return true}catch(e){return false}}
+addEventListener('pagehide',saveCache);
 
 async function load(quiet){
   try{
-    const [b,d,v,me]=await Promise.all([list('orders'),list('drivers').catch(()=>[]),list('vehicles').catch(()=>[]),S.me?Promise.resolve(S.me):call('GET','/api/me')]);
-    try{S.gac=(await call('GET','/api/orders/gac')).vehicleId||''}catch(e){}
+    const [b,d,v,me,g]=await Promise.all([list('orders'),list('drivers').catch(()=>[]),list('vehicles').catch(()=>[]),call('GET','/api/me'),call('GET','/api/orders/gac').catch(()=>null)]);
+    if(g)S.gac=g.vehicleId||'';
     S.allVehicles=v;
     S.b=b;S.drivers=d.filter(x=>x.active!==false);S.vehicles=v.filter(x=>x.active!==false);S.me=me;
     S.canWrite=['admin','manager','staff'].includes(me.role);document.body.classList.toggle('ro',!S.canWrite);
     renderGacBox();custIndex();
     const want=new URLSearchParams(location.search).get('sel');if(want&&b.some(x=>x.id===want)&&!S.selFromUrl){S.sel=want;S.selFromUrl=1;S.f=-1}
     if(!S.sel&&b.length)S.sel=b.slice().sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0].id;
-    $('sync').textContent='محدّث '+hm();
+    $('sync').textContent='محدّث '+hm();saveCache();
     const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
     if(!quiet)route(true);
     else if(!typing&&!$('v-ops').hidden)renderOps();
@@ -170,7 +180,7 @@ ${link(b)}
 }
 const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('00'))x=x.slice(2);else if(x.startsWith('0'))x='2'+x;return x};
 
-function renderOps(){
+function renderOps(){clearTimeout(saveCache.t);saveCache.t=setTimeout(saveCache,300);
  const c=[0,1,2,3].map(i=>S.b.filter(x=>x.st===i).length);
  const m=ymd(new Date()).slice(0,7),inM=S.b.filter(x=>String(x.date).startsWith(m)&&x.st===3),g=inM.filter(x=>S.gac&&x.vehicleId===S.gac),o=inM.filter(x=>!(S.gac&&x.vehicleId===S.gac));
  const sum=a=>a.reduce((t,x)=>t+(Number(x.price)||0),0).toLocaleString('en-US');
@@ -278,11 +288,11 @@ function route(keep){
 $('today').textContent='النهارده '+dayName(t0());
 $('n-date').value=t1();
 addEventListener('hashchange',()=>route());
-fillFromCust();route();load();list('trips').then(t=>{S.trips=t;custIndex()}).catch(()=>{});
+restoreCache();fillFromCust();route();load();list('trips').then(t=>{S.trips=t;custIndex()}).catch(()=>{});
 setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 </script>
-<script src="/nav.js?v=11"></script>
+<script src="/nav.js?v=12"></script>
 </body>
 </html>
