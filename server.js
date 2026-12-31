@@ -373,8 +373,12 @@ async function handleTrip(req, res, method, token, action) {
     const ds = Number(d.ds) || 0;
     const to = Number(b.to);
     if (to !== ds + 1 || to > 4) return send(res, 409, { error: 'الحالة اتغيرت، اعمل تحديث للصفحة' });
-    if (ds === 0 && (d.photoSides || []).filter(Boolean).length < 4) return send(res, 409, { error: 'صوّر الـ 4 صور الأول عشان تبدأ الرحلة' });
-    const nd = { ...d, ds: to, st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}`], updatedAt: Date.now() };
+    const shots = (d.photoSides || []).filter(Boolean).length;
+    // The driver may start without the 4 photos after seeing the reminder; the office sees it in the log and the notification.
+    const noPhotos = ds === 0 && shots < 4;
+    if (noPhotos && b.noPhotos !== true) return send(res, 409, { error: 'صوّر الـ 4 صور الأول عشان تبدأ الرحلة' });
+    const nd = { ...d, ds: to, st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}${noPhotos ? ` (من غير صور العربية: ${shots}/4)` : ''}`], updatedAt: Date.now() };
+    if (noPhotos) nd.startedWithoutPhotos = shots;
     if (to >= 4) {
       try { if (await recordGacRun(row.id, nd)) { nd.gacRun = true; nd.log.push(`${cairoNow()} اتسجلت تشغيلة في GAC بـ ${Number(nd.price) || 0} جنيه`); } }
       catch (e) { console.error('gac run failed', e); }
@@ -382,7 +386,7 @@ async function handleTrip(req, res, method, token, action) {
       catch (e) { console.error('diary trip failed', e); }
     }
     await store(nd);
-    notify(to >= 4 ? 'الرحلة خلصت' : `السواق: ${TRIP_STEPS[to]}`, `${d.drv || 'السواق'} · ${d.name || ''} · ${d.from || ''} ← ${d.to || ''}${to >= 4 && Number(d.price) ? ' · ' + money(d.price) + ' جنيه' : ''}`, `/orders.html?sel=${encodeURIComponent(row.id)}`);
+    notify(to >= 4 ? 'الرحلة خلصت' : `السواق: ${TRIP_STEPS[to]}${noPhotos ? ' من غير صور' : ''}`, `${d.drv || 'السواق'} · ${d.name || ''} · ${d.from || ''} ← ${d.to || ''}${to >= 4 && Number(d.price) ? ' · ' + money(d.price) + ' جنيه' : ''}`, `/orders.html?sel=${encodeURIComponent(row.id)}`);
     return send(res, 200, tripView(row.id, nd));
   }
   return send(res, 404, { error: 'مش موجود' });

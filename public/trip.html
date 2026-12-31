@@ -51,6 +51,7 @@ async function call(method,path,body){
 const nPh=b=>(b.photos||[]).filter(Boolean).length;
 const payTxt=b=>b.pay==='paid'?'خالص، متاخدش فلوس':'حصّل '+esc(b.amt);
 function dueText(b){const diff=Math.round((new Date(b.date+'T'+(b.time||'00:00'))-new Date())/6e4);const a=Math.abs(diff);const t=(a>=60?Math.floor(a/60)+' س ':'')+(a%60)+' د';return b.ds>=4?'الرحلة خلصت':diff<0?'متأخر '+t:'باقي '+t}
+const noPhSheet=b=>`<div class="sheet" id="noph"><h2>لسه ماصوّرتش العربية (${nPh(b)}/4)</h2><p class="mute" style="font-size:15px;line-height:1.7">الصور دي أمان ليك لو حصلت أي مشكلة في العربية، وبتساعدنا نحافظ على مستوى الخدمة بتاعتنا. صوّرها قبل ما تتحرك لو تقدر.</p><div class="two"><button class="btn b-gold" id="nophup">ارفع الصور</button><button class="btn b-soft" id="nophgo">كمّل</button></div></div>`;
 const helpSheet=()=>`<div class="sheet" id="help"><h2>محتاج مساعدة؟</h2><p class="mute">كلّم مكتب رود تريب.</p><div class="two"><a class="btn b-soft" href="tel:${esc(OFFICE.replace(/\s/g,''))}">اتصل بالمكتب</a><a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(OFFICE)}">واتساب المكتب</a></div><button class="btn b-soft" id="helpx" style="width:100%;margin-top:10px">تمام</button></div>`;
 function slots(b){return `<div class="slots">${SIDES.map((s,i)=>{const has=(b.photos||[])[i];return `<label class="slot ${has?'has':''}" style="${thumbs[i]?`background-image:url(${thumbs[i]})`:''}">${has?'✓ ':''}${s}<input type="file" accept="image/*" capture="environment" data-side="${i}"></label>`}).join('')}</div>`}
 
@@ -61,26 +62,28 @@ function render(){
   `<div class="cm-row"><div><span>الاستلام</span><b>${esc(b.from)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${mapsTo(b.from)}">الطريق</a></div><div class="cm-row"><div><span>التوصيل</span><b>${esc(b.to)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${mapsAll(b)}">الطريق</a></div>${b.flight?`<div class="cm-row"><div><span>الطيارة</span><b dir="ltr">${esc(b.flight)}</b></div><a class="btn b-soft" target="_blank" rel="noopener" href="${fr(b.flight)}">تتبعها</a></div>`:''}`,
   `<div class="cm-row"><div><span>الاسم</span><b dir="ltr">${esc(b.name)}</b></div><button class="btn b-gold" id="sg">لوحة الترحيب</button></div><div class="cm-row"><div><span>الركاب والشنط</span><b>${esc(b.pax)} ركاب · ${esc(b.bags)} شنط</b></div></div>${b.note?`<div class="cm-row"><div><span>ملاحظة</span><b>${esc(b.note)}</b></div></div>`:''}<div class="two" style="margin-top:10px"><a class="btn b-soft" href="tel:${esc(String(b.phone).replace(/\s/g,''))}">اتصل</a><a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}">واتساب</a></div>`,
   `<div class="cm-row"><div><span>الدفع</span><b>${payTxt(b)}</b></div></div><p class="mute" style="font-size:14px">${b.pay==='paid'?'العميل دفع قبل الرحلة.':'سلّم المبلغ للمكتب بعد الرحلة.'}</p>`,
-  `<div class="cm-row"><div><span>العربية</span><b>${esc(b.car)}${b.plate?' · '+esc(b.plate):''}</b></div></div><p class="mute" style="font-size:14px">صوّر العربية قبل ما تتحرك (${nPh(b)}/4): صورتين من برّه، والكنبة من جوّه، والشنطة. الرحلة مش هتبدأ غير لما الـ 4 صور يتصوّروا.</p>${slots(b)}`][tab];
+  `<div class="cm-row"><div><span>العربية</span><b>${esc(b.car)}${b.plate?' · '+esc(b.plate):''}</b></div></div><p class="mute" style="font-size:14px">صوّر العربية قبل ما تتحرك (${nPh(b)}/4): صورتين من برّه، والكنبة من جوّه، والشنطة. الصور دي أمان ليك لو حصلت أي مشكلة في العربية.</p>${slots(b)}`][tab];
  $('v').innerHTML=`<div class="cm"><div class="cm-map"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="road" d="${P}"/><path class="mid" d="${P}"/><path class="gone" id="gone" d="${P}"/><circle cx="40" cy="250" r="9" fill="var(--wa)"/><circle cx="360" cy="50" r="9" fill="var(--deep)"/><g id="cmcar"><circle r="17" fill="var(--teal)" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -11) scale(.85)" stroke="#fff" fill="none" stroke-width="2.2">${IC.car}</g></g></svg>
  <button class="cm-call" data-help>المكتب</button>
  <div class="cm-chip" style="top:12px;right:12px"><span class="mute">${dayName(b.date)}</span><b>${esc(b.time)}</b>${dueText(b)}</div>
  <div class="cm-chip" style="bottom:40px;left:12px"><img class="logo" style="width:30px;height:30px;vertical-align:middle" src="/logo.png?v=3" alt=""> <span dir="ltr">${esc(b.id)}</span></div></div>
  <div class="cm-sheet"><div class="chips">${[0,1,2,3].map(i=>`<button class="${b.ds>i?'d':b.ds===i?'n':''}" data-c="${i}" ${b.ds===i?'':'disabled'}>${svg(CI[i])}${b.ds>i?'✓ ':''}${NEXT[i]}</button>`).join('')}</div>
  <p style="margin:-6px 0 12px;font-weight:700;text-align:center">الحالة: ${DS[b.ds]}</p>${b.ds===0&&nPh(b)<4?`<button class="btn b-gold" data-t="3" style="width:100%;margin-bottom:12px">صوّر العربية الأول (${nPh(b)}/4)</button>`:''}
- <div class="seg">${['الرحلة','العميل','الفلوس','العربية'].map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('')}</div>${body}</div>${helpSheet()}</div>`;
+ <div class="seg">${['الرحلة','العميل','الفلوس','العربية'].map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('')}</div>${body}</div>${helpSheet()}${noPhSheet(b)}</div>`;
  const g=$('gone'),p=g.getTotalLength();g.style.strokeDasharray=p;g.style.strokeDashoffset=p*(1-pct);const pt=g.getPointAtLength(p*pct);$('cmcar').setAttribute('transform',`translate(${pt.x} ${pt.y})`);
  document.querySelectorAll('[data-c]').forEach(x=>x.onclick=advance);
  document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{tab=+x.dataset.t;render()});
  const s=$('sg');if(s)s.onclick=()=>{$('signname').textContent=b.name;$('sign').classList.add('on')};
+ const np=$('noph');$('nophup').onclick=()=>{np.classList.remove('on');tab=3;render()};$('nophgo').onclick=()=>{np.classList.remove('on');advance(true)};
  const h=$('help');document.querySelectorAll('[data-help]').forEach(x=>x.onclick=()=>h.classList.add('on'));$('helpx').onclick=()=>h.classList.remove('on');
  document.querySelectorAll('[data-side]').forEach(inp=>inp.onchange=()=>upload(inp));
 }
-async function advance(){
+async function advance(skip){
  if(busy||B.ds>=4)return;
- if(B.ds===0&&nPh(B)<4){tab=3;render();toast('صوّر الـ 4 صور الأول عشان تبدأ الرحلة');return}
+ const noPh=B.ds===0&&nPh(B)<4;
+ if(noPh&&skip!==true){$('noph').classList.add('on');return}
  busy=true;
- try{B=await call('POST','/step',{to:B.ds+1});render();toast('اتسجل: '+DS[B.ds]+' · المكتب شايفه')}
+ try{B=await call('POST','/step',noPh?{to:B.ds+1,noPhotos:true}:{to:B.ds+1});render();toast('اتسجل: '+DS[B.ds]+' · المكتب شايفه')}
  catch(e){toast(e.message||'ماتسجلش، جرّب تاني')}finally{busy=false}
 }
 function upload(inp){
