@@ -10,6 +10,7 @@ body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),tra
 .tab[aria-current="true"]{color:var(--accent);border-bottom-color:var(--gold)}
 .top{background:color-mix(in srgb,var(--bg) 92%,transparent)!important;backdrop-filter:blur(8px)}
 .brand h1{color:var(--accent)}
+.kpis4{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media (min-width:760px){.kpis4{grid-template-columns:repeat(4,minmax(0,1fr))!important}}.morek{margin:-4px 0 14px}.morek>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:8px 2px;list-style:none}.morek>summary::before{content:"+ "}.morek[open]>summary::before{content:"− "}.morek .kpis{margin-top:6px}
 </style>
 </head><body>
 <script>
@@ -425,7 +426,10 @@ function tripCard(t){
 function vToday(){
   const ts=tripsOn(day),c=calc(ts,ledgerOn(day));
   const head=`<div class="bar"><div class="daynav"><button class="btn small" data-act="day" data-n="-1" aria-label="اليوم اللي قبله">→</button><span class="date">${longDate(day)}</span><button class="btn small" data-act="day" data-n="1" aria-label="اليوم اللي بعده">←</button>${day!==ymd(new Date())?'<button class="btn small" data-act="day" data-n="0">النهارده</button>':''}</div><button class="btn primary w" data-act="new-trip">+ حجز جديد</button></div>`;
-  const kp=`<div class="kpis"><div class="kpi"><span>رحلات اليوم</span><b>${c.count}</b></div><div class="kpi"><span>اتنفذت</span><b>${c.done}</b></div><div class="kpi"><span>محصّل</span><b>${fmt(c.paid)}</b></div><div class="kpi"><span>متبقي عند العملاء</span><b>${fmt(c.due)}</b></div>${isAdmin?`<div class="kpi"><span>تكاليف الرحلات</span><b>${fmt(c.costs)}</b></div><div class="kpi"><span>مكسب الرحلات</span><b>${fmt(c.tripProfit)}</b></div><div class="kpi"><span>إيرادات تانية</span><b>${fmt(c.inc)}</b></div><div class="kpi"><span>مصروفات عامة</span><b>${fmt(c.exp)}</b></div><div class="kpi net"><span>صافي اليوم</span><b class="${c.net<0?'neg':''}">${fmt(c.net)}</b></div>`:''}</div>`;
+  const K=(l,v,c='')=>`<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`;
+  const main=K('رحلات اليوم',c.count)+K('محصّل',fmt(c.paid))+K('متبقي عند العملاء',fmt(c.due))+(isAdmin?`<div class="kpi net"><span>صافي اليوم</span><b class="${c.net<0?'neg':''}">${fmt(c.net)}</b></div>`:K('اتنفذت',c.done));
+  const rest=isAdmin?K('اتنفذت',c.done)+K('تكاليف الرحلات',fmt(c.costs))+K('مكسب الرحلات',fmt(c.tripProfit))+K('إيرادات تانية',fmt(c.inc))+K('مصروفات عامة',fmt(c.exp)):'';
+  const kp=`<div class="kpis kpis4">${main}</div>${rest?`<details class="morek"><summary>باقي أرقام اليوم</summary><div class="kpis">${rest}</div></details>`:''}`;
   const body=ts.length?`<div class="cards">${ts.map(tripCard).join('')}</div>`:emptyBox('مفيش رحلات في اليوم ده','ضيف أول حجز، أو حمّل بيانات تجريبية تشوف بيها السيستم شغال.');
   return head+kp+body;
 }
@@ -895,7 +899,8 @@ function vCarYear(){
 function vCar(){
   if(carYear)return vCarYear();
   const d=carData();
-  const kp=[['تشغيلات',d.runs.length,''],['إيراد',fmt(d.rev),''],['بنزين ومصاريف',fmt(d.exp-d.maint),''],['الصافي',fmt(d.sheetNet),'net']];
+  const dueM=d.debts.filter(x=>x.remain===null||x.remain>0).reduce((t,x)=>t+num(x.d.monthly),0),left=d.sheetNet-d.maint-d.paid;
+  const kp=[['تشغيلات',d.runs.length,''],['إيراد',fmt(d.rev),''],['بنزين ومصاريف',fmt(d.exp-d.maint),''],['الصافي',fmt(d.sheetNet),'net'],['صيانة',fmt(d.maint),''],['أقساط اتدفعت الشهر ده',fmt(d.paid),''],['قسط الشهر المطلوب',fmt(dueM),''],['المتبقي في إيدك',fmt(left),left<0?'net neg':'net']];
   if(d.km>0)kp.push(['كيلومترات',fmt(d.km),''],['مصروف الكيلو',(d.exp/d.km).toFixed(2),'']);
   const tb=(rows,h)=>rows.length?`<div class="tablewrap"><table><tr><th>${h}</th><th>تشغيلات</th><th>إيراد</th><th>متوسط التشغيلة</th></tr>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.n}</td><td>${fmt(r.rev)}</td><td>${fmt(r.rev/r.n)}</td></tr>`).join('')}</table></div>`:'<div class="empty">مفيش تشغيلات في الشهر ده</div>';
   const ct=d.byCat.length?`<div class="tablewrap"><table><tr><th>البند</th><th>المبلغ</th><th>% من المصروفات</th></tr>${d.byCat.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${fmt(v)}</td><td>${d.exp?Math.round(v/d.exp*100):0}%</td></tr>`).join('')}</table></div>`:'<div class="empty">مفيش مصروفات في الشهر ده</div>';
@@ -944,7 +949,7 @@ async function carXlsx(){
   try{
     const X=window.XLSX,d=carData(),wb=X.utils.book_new();
     const add=(n,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,n)};
-    add('ملخص',[[CAR_NAME],['تقرير '+monthName(month)],[],['البند','القيمة'],['عدد التشغيلات',d.runs.length],['الإيراد',d.rev],['مصروفات التشغيل',d.exp],['صافي التشغيل',d.opNet],['المتبقي على العربية (كل الأقساط والديون)',d.remainAll],['الكيلومترات',d.km]],[38,16]);
+    add('ملخص',[[CAR_NAME],['تقرير '+monthName(month)],[],['البند','القيمة'],['عدد التشغيلات',d.runs.length],['الإيراد',d.rev],['مصروفات التشغيل',d.exp],['الصافي (الإيراد ناقص البنزين والمصاريف)',d.sheetNet],['صيانة',d.maint],['أقساط اتدفعت',d.paid],['المتبقي في إيدك',d.sheetNet-d.maint-d.paid],['المتبقي على العربية (كل الأقساط والديون)',d.remainAll],['الكيلومترات',d.km]],[38,16]);
     add('التشغيلات',[['التاريخ','الساعة','المصدر','اسم الشركة','النوع','العميل أو ملاحظة','من','إلى','كم','الإيراد'],...d.runs.map(r=>[r.date,r.time||'',SRC[r.source]||SRC.direct,r.company||'',RKIND[r.rkind]||RKIND.unknown,r.customer||'',r.from||'',r.to||'',num(r.km),num(r.price)])],[12,8,16,18,16,20,18,18,8,10]);
     add('المصروفات',[['التاريخ','البند','المبلغ','ملاحظة'],...d.costs.map(c=>[c.date,c.category||'',num(c.amount),c.note||''])],[12,18,12,28]);
     const g=(h,rows)=>[[h,'تشغيلات','إيراد'],...rows.map(r=>[r.name,r.n,r.rev])];

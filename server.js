@@ -233,6 +233,29 @@ async function recordGacRun(orderId, d) {
   return true;
 }
 
+// A finished operation that is NOT on the GAC car goes into the transport diary (يوميات النقل) as a done trip,
+// so it is not typed in twice. GAC trips stay in GAC only, to keep the two totals apart. Never overwrites.
+async function recordDiaryTrip(orderId, d) {
+  const gac = await gacVehicleId();
+  if (gac && d.vehicleId === gac) return false;
+  const id = `ord-${orderId}`;
+  const have = await sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(id)}&select=id&limit=1` });
+  if (have.length) return false;
+  const airport = (t) => /مطار|airport/i.test(String(t || ''));
+  const price = Number(d.price) || 0;
+  const trip = {
+    date: d.date, time: d.time || '', customer: d.name || '', phone: d.phone || '',
+    from: d.from || '', to: d.to || '',
+    type: d.flight || airport(d.from) ? 'arrival' : airport(d.to) ? 'departure' : 'other',
+    status: 'done', price, paid: price, pax: Number(d.pax) || 0,
+    driverId: d.driverId || '', vehicleId: d.vehicleId || '',
+    notes: `من لوحة التشغيلات · ${orderId}${d.flight ? ' · طيارة ' + d.flight : ''}${d.plate ? ' · ' + d.plate : ''}`,
+    orderId, createdAt: Date.now(), updatedAt: Date.now(),
+  };
+  await sb('POST', 'app_records', { body: { col: 'trips', id, data: trip, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  return true;
+}
+
 async function handleTrip(req, res, method, token, action) {
   const rows = await sb('GET', 'app_records', { query: `?col=eq.orders&data->>token=eq.${encodeURIComponent(token)}&select=id,data&limit=1` });
   const row = rows[0];
@@ -262,6 +285,8 @@ async function handleTrip(req, res, method, token, action) {
     if (to >= 4) {
       try { if (await recordGacRun(row.id, nd)) { nd.gacRun = true; nd.log.push(`${cairoNow()} اتسجلت تشغيلة في GAC بـ ${Number(nd.price) || 0} جنيه`); } }
       catch (e) { console.error('gac run failed', e); }
+      try { if (await recordDiaryTrip(row.id, nd)) { nd.diaryTrip = true; nd.log.push(`${cairoNow()} اتسجلت في يوميات النقل بـ ${Number(nd.price) || 0} جنيه`); } }
+      catch (e) { console.error('diary trip failed', e); }
     }
     await store(nd);
     return send(res, 200, tripView(row.id, nd));

@@ -168,7 +168,7 @@ function renderDetail(){
  const b=find(S.sel);const D=$('detail');
  if(!b){D.innerHTML='<p class="mute">اختار رحلة من القايمة.</p>';return}
  const assigned=b.st>0;
- D.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0" dir="ltr">${esc(b.id)}</h2><span>${S.gac&&b.vehicleId===S.gac?'<span class="pill p2">GAC</span> ':''}${b.gacRun?'<span class="pill p3">اتسجلت في GAC</span> ':''}<span class="pill p${b.st}">${ST[b.st]}</span></span></div>
+ D.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0" dir="ltr">${esc(b.id)}</h2><span>${S.gac&&b.vehicleId===S.gac?'<span class="pill p2">GAC</span> ':''}${b.gacRun?'<span class="pill p3">اتسجلت في GAC</span> ':''}${b.diaryTrip?'<span class="pill p3">اتسجلت في اليوميات</span> ':''}<span class="pill p${b.st}">${ST[b.st]}</span></span></div>
  <div class="kv"><div><span>الموعد</span>${esc(b.time)} · ${dayName(b.date)}</div><div><span>المصدر</span>${esc(b.src)}</div><div><span>من</span>${esc(b.from)}</div><div><span>إلى</span>${esc(b.to)}</div><div><span>العميل</span>${esc(b.name)} · <span dir="ltr" style="display:inline;font-size:inherit;color:inherit">${esc(b.phone)}</span></div><div><span>الطيارة</span>${esc(b.flight||'—')}</div><div><span>العربية</span>${esc(b.car)} · ${esc(b.pax)} ركاب · ${esc(b.bags)} شنط</div><div><span>الدفع</span>${b.pay==='paid'?'مدفوعة':'يحصّل '+esc(b.amt||'')}</div></div>
  ${b.note?`<p><b>ملاحظة:</b> ${esc(b.note)}</p>`:''}
  <div class="w"><h2>وزّع الرحلة</h2>
