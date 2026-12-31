@@ -677,3 +677,12 @@ const server = http.createServer(async (req, res) => {
 bootstrap()
   .catch((e) => console.error('bootstrap failed', e))
   .finally(() => server.listen(PORT, () => console.log(`شغال على ${PORT}`)));
+
+// One test to each phone that has never had a recorded send yet, so its push service's answer shows in /api/push/health.
+setTimeout(async () => {
+  try {
+    if (!(await pushSetup())) return;
+    const subs = await sb('GET', 'app_records', { query: '?col=eq.pushsubs&select=id,data&limit=500' });
+    for (const r of subs) if (r.data && r.data.sub && !r.data.dead && !r.data.last) await notify('إشعار تجربة', 'لو الرسالة دي وصلتك، يبقى إشعارات RTC Fleet شغالة على الموبايل ده.', '/', r.id);
+  } catch (e) { console.error('startup push test failed', e); }
+}, 8000);
