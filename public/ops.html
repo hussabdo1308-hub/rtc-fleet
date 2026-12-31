@@ -306,7 +306,7 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const TYPES={arrival:'استقبال مطار',departure:'توديع مطار',hotel:'انتقال فنادق',tour:'برنامج سياحي',other:'أخرى'};
-const SRC_BASE=['واتساب','شركة','فيسبوك','إنستجرام','الموقع','معرفة','مباشر'];
+const SRC_BASE=['خاص','شركة','وكالة','واتساب','فيسبوك','الموقع','معرفة'];
 const SOURCES_OF=()=>[...new Set([...SRC_BASE,...state.trips.map(t=>t.source).filter(Boolean)])];
 const STATUS={new:'جديدة',confirmed:'مؤكدة',ongoing:'في الطريق',done:'تمت',cancelled:'ملغية'};
 const CATS=['بنزين','صيانة','غسيل','جراج وانتظار','رسوم مطار','بقشيش','سلفة','مرتبات','أخرى'];
@@ -421,7 +421,7 @@ function renderTabs(){
   $('#tabs').innerHTML=TABS.filter(([k])=>isAdmin||!ADMIN_TABS.includes(k)).map(([k,l])=>`<button class="tab" data-act="tab" data-v="${k}" aria-current="${view===k}">${l}</button>`).join('');
 }
 function tripCard(t){
-  const srcChip=(t.source?`<span class="chip">${esc(t.source)}</span>`:'')+(t.gacCounted?'<span class="chip">محسوبة في GAC</span>':'');
+  const srcChip=(t.source?`<span class="chip">${esc(t.source)}</span>`:'')+(t.via?`<span class="chip">تبع ${esc(t.via)}</span>`:'')+(t.gacCounted?'<span class="chip">محسوبة في GAC</span>':'');
   const dOpts='<option value="">السواق: مش محدد</option>'+state.drivers.filter(d=>d.active!==false||d.id===t.driverId).map(d=>`<option value="${d.id}" ${d.id===t.driverId?'selected':''}>${esc(d.name)}</option>`).join('');
   const vOpts='<option value="">العربية: مش محددة</option>'+state.vehicles.filter(v=>v.active!==false||v.id===t.vehicleId).map(v=>`<option value="${v.id}" ${v.id===t.vehicleId?'selected':''}>${esc(v.name)}${v.plate?' - '+esc(v.plate):''}</option>`).join('');
   const price=num(t.price),paid=num(t.paid),due=price-paid;
@@ -464,7 +464,7 @@ function emptyBox(t,s){
 function listBookings(){
   let ts=[...state.trips];
   if(fStatus)ts=ts.filter(t=>t.status===fStatus);
-  if(q.trim()){const s=q.trim().toLowerCase();ts=ts.filter(t=>[t.customer,t.phone,t.from,t.to,t.notes,driverName(t.driverId)].join(' ').toLowerCase().includes(s))}
+  if(q.trim()){const s=q.trim().toLowerCase();ts=ts.filter(t=>[t.customer,t.phone,t.from,t.to,t.notes,t.source,t.via,driverName(t.driverId)].join(' ').toLowerCase().includes(s))}
   ts.sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
   if(!ts.length)return '<div class="empty">مفيش حجوزات مطابقة</div>';
   return `<div class="panel"><div class="rows">${ts.slice(0,200).map(t=>{const due=num(t.price)-num(t.paid);return `<div class="row"><div class="grow"><b>${esc(t.customer)}</b> <span class="chip">${TYPES[t.type]||''}</span> <span class="chip st-${t.status}">${STATUS[t.status]||''}</span><small>${t.date} ${esc(t.time||'')} · ${esc(t.from||'-')} ← ${esc(t.to||'-')}${driverName(t.driverId)?' · '+esc(driverName(t.driverId)):''}</small></div><span class="amt">${fmt(num(t.price))}${due>0&&t.status!=='cancelled'?`<small class="due" style="color:var(--bad)">متبقي ${fmt(due)}</small>`:''}</span><button class="btn small w" data-act="inv-trip" data-id="${t.id}">فاتورة</button><button class="btn small w" data-act="edit-trip" data-id="${t.id}">تعديل</button></div>`}).join('')}</div></div>`;
@@ -545,8 +545,9 @@ function tripForm(t={}){
   openSheet(`<form data-form="trip" data-id="${t.id||''}"><h2>${t.id?'تعديل حجز':'حجز جديد'}</h2><div class="grid">
     ${fld('التاريخ','date',t.date||day,'type="date" required')}${fld('الساعة','time',t.time||'','type="time"')}
     ${sel('نوع الرحلة','type',Object.entries(TYPES),t.type||'arrival')}${sel('الحالة','status',Object.entries(STATUS),t.status||'new')}
-    ${fld('المصدر (جه منين)','source',t.source||(t.id?'':'واتساب'),'list="srcs" placeholder="واتساب، شركة، فيسبوك"')}${fld('رقم الطيارة','flight',t.flight||'','dir="ltr" placeholder="MS986"')}
-    <datalist id="srcs">${SOURCES_OF().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    ${fld('المصدر (جه منين)','source',t.source||'','list="srcs" placeholder="اكتب أو اختار: خاص، شركة، وكالة..."')}${fld('تبع مين','via',t.via||'','list="vias" placeholder="اسم الشركة أو الشخص اللي جاب الشغل"')}
+    ${fld('رقم الطيارة','flight',t.flight||'','dir="ltr" placeholder="MS986"')}
+    <datalist id="srcs">${SOURCES_OF().map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="vias">${[...new Set(state.trips.map(x=>x.via).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
     ${fld('اسم العميل','customer',t.customer||'','required','full')}
     ${fld('التليفون / واتساب','phone',t.phone||'','type="tel" inputmode="tel"')}${fld('عدد الأفراد','pax',t.pax||'','type="number" min="1" inputmode="numeric"')}
     ${fld('من','from',t.from||'','list="places"')}${fld('إلى','to',t.to||'','list="places"')}
@@ -585,7 +586,7 @@ document.addEventListener('submit',e=>{
   const kind=f.dataset.form,id=f.dataset.id||undefined,fd=Object.fromEntries(new FormData(f).entries());
   const old=id?byId(COLMAP[kind],id)||{}:{};
   let rec={...old,id};
-  if(kind==='trip')rec={...rec,date:fd.date,time:fd.time,type:fd.type,status:fd.status,customer:fd.customer.trim(),phone:fd.phone.trim(),pax:fd.pax,from:fd.from.trim(),to:fd.to.trim(),price:num(fd.price),paid:num(fd.paid),driverId:fd.driverId,vehicleId:fd.vehicleId,notes:fd.notes.trim(),source:(fd.source||'').trim(),flight:(fd.flight||'').trim()};
+  if(kind==='trip')rec={...rec,date:fd.date,time:fd.time,type:fd.type,status:fd.status,customer:fd.customer.trim(),phone:fd.phone.trim(),pax:fd.pax,from:fd.from.trim(),to:fd.to.trim(),price:num(fd.price),paid:num(fd.paid),driverId:fd.driverId,vehicleId:fd.vehicleId,notes:fd.notes.trim(),source:(fd.source||'').trim(),via:(fd.via||'').trim(),flight:(fd.flight||'').trim()};
   if(kind==='trip')delete rec.driverFee;
   if(kind==='vehicle')rec={...rec,name:fd.name.trim(),plate:fd.plate.trim(),type:fd.type,seats:fd.seats,active:fd.active==='1'};
   if(kind==='driver')rec={...rec,name:fd.name.trim(),phone:fd.phone.trim(),active:fd.active==='1'};
@@ -844,8 +845,8 @@ async function exportXlsx(){
     const X=window.XLSX,d=monthData(),c=d.c,wb=X.utils.book_new();
     const add=(name,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,name)};
     add('ملخص',[[COMPANY.name],['تقرير '+monthName(month)],[],['البند','القيمة'],['عدد الرحلات',c.count],['اتنفذت',c.done],['مبيعات الرحلات',c.price],['محصّل من الرحلات',c.paid],['مستحقات على العملاء (الشهر)',c.due],['أجر العربيات',c.vehicle],['أجر السواقين',c.fees],['كروت ومواقف',c.cards],['تكاليف أخرى',c.other],['ربح الرحلات',c.tripProfit],['إيرادات أخرى',c.inc],['مصروفات عامة',c.exp],['صافي المكسب',c.net]],[34,16]);
-    add('الرحلات',[['التاريخ','الساعة','النوع','الحالة','العميل','التليفون','من','إلى','الأفراد','السواق','العربية','السعر','المحصّل','المتبقي','أجر العربية','أجر السائق','كروت ومواقف','تكاليف أخرى','المكسب','ملاحظات'],
-      ...d.ts.map(t=>[t.date,t.time||'',TYPES[t.type]||'',STATUS[t.status]||'',t.customer,t.phone||'',t.from||'',t.to||'',num(t.pax),driverName(t.driverId),vehName(t.vehicleId),num(t.price),num(t.paid),Math.max(0,num(t.price)-num(t.paid)),num(costOf(t.id).vehicleCost),num(costOf(t.id).driverFee),num(costOf(t.id).cardsCost),num(costOf(t.id).otherCost),tripProfit(t),t.notes||''])],[12,8,14,10,22,14,22,22,8,16,22,10,10,10,10,10,10,10,10,28]);
+    add('الرحلات',[['التاريخ','الساعة','النوع','الحالة','العميل','التليفون','من','إلى','الأفراد','السواق','العربية','السعر','المحصّل','المتبقي','أجر العربية','أجر السائق','كروت ومواقف','تكاليف أخرى','المكسب','ملاحظات','المصدر','تبع مين'],
+      ...d.ts.map(t=>[t.date,t.time||'',TYPES[t.type]||'',STATUS[t.status]||'',t.customer,t.phone||'',t.from||'',t.to||'',num(t.pax),driverName(t.driverId),vehName(t.vehicleId),num(t.price),num(t.paid),Math.max(0,num(t.price)-num(t.paid)),num(costOf(t.id).vehicleCost),num(costOf(t.id).driverFee),num(costOf(t.id).cardsCost),num(costOf(t.id).otherCost),tripProfit(t),t.notes||'',t.source||'',t.via||''])],[12,8,14,10,22,14,22,22,8,16,22,10,10,10,10,10,10,10,10,28,14,22]);
     const grp=(h,rows)=>[[h,'رحلات','مبيعات','محصّل','تكاليف','مكسب'],...rows.map(r=>[r.name,r.n,r.sales,r.paid,r.costs,r.profit])];
     add('حسب السواق',grp('السواق',d.byDriver),[24,10,12,12,12,12]);
     add('حسب العربية',grp('العربية',d.byVeh),[28,10,12,12,12,12]);
@@ -1022,7 +1023,7 @@ async function toBoard(tid,tt){
     const b=crypto.getRandomValues(new Uint8Array(12));const token=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     const oid='RT-'+Date.now().toString(36).toUpperCase().slice(-6);
     const rest=num(t.price)-num(t.paid);
-    const o={tripId:tid,src:t.source||'',name:t.customer||'',phone:t.phone||'',from:t.from||'',to:t.to||'',date:t.date,time:t.time||'',flight:t.flight||'',car:v?(v.type||v.name):'سيدان',pax:+t.pax||1,bags:0,
+    const o={tripId:tid,src:t.source||'',via:t.via||'',name:t.customer||'',phone:t.phone||'',from:t.from||'',to:t.to||'',date:t.date,time:t.time||'',flight:t.flight||'',car:v?(v.type||v.name):'سيدان',pax:+t.pax||1,bags:0,
       pay:num(t.price)>0&&rest<=0?'paid':'cash',amt:rest>0?fmt(rest)+' جنيه':'',price:num(t.price),
       driverId:d?d.id:'',drv:d?d.name:'',drvPhone:d?(d.phone||''):'',vehicleId:v?v.id:'',plate:v?(v.plate||''):'',
       st:d?1:0,ds:0,token,log:d?[dmy(ymd(new Date()))+' اتوزعت على '+d.name+' من الحجوزات']:[],createdAt:Date.now(),updatedAt:Date.now()};

@@ -278,7 +278,7 @@ function describeChange(col, id, before, after) {
   const a = after || {}, b = before || null;
   const route = [a.from, a.to].filter(Boolean).join(' ← ');
   if (col === 'trips') {
-    if (!b) return ['حجز جديد', [a.customer, route, a.date, a.time].filter(Boolean).join(' · ') + (a.source ? ` · من ${a.source}` : ''), '/ops.html'];
+    if (!b) return ['حجز جديد', [a.customer, route, a.date, a.time].filter(Boolean).join(' · ') + (a.source ? ` · من ${a.source}` : '') + (a.via ? ` · تبع ${a.via}` : ''), '/ops.html'];
     if ((Number(a.paid) || 0) > (Number(b.paid) || 0)) return ['فلوس اتحصّلت', `${money(a.paid - (b.paid || 0))} جنيه من ${a.customer || ''}`, '/ops.html'];
     if (a.status !== b.status && ST_AR[a.status]) return [`حجز ${ST_AR[a.status]}`, [a.customer, route].filter(Boolean).join(' · '), '/ops.html'];
     if (a.driverId && a.driverId !== b.driverId) return ['حجز اتوزع على سواق', [a.customer, route].filter(Boolean).join(' · '), '/ops.html'];
