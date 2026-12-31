@@ -1,4 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><meta name="theme-color" content="#0a3b38"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="R.T.C"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="rtc-theme">
+<!doctype html><html><head>
+<script>
+// Shows any page error on screen (so a phone screenshot tells us what broke). Small, closes with a tap.
+(function(){var shown={};function show(m){try{m=String(m||'').slice(0,240);if(shown[m])return;shown[m]=1;var d=document.getElementById('rtc-err');if(!d){d=document.createElement('div');d.id='rtc-err';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:3000;background:#fff4f4;color:#8a1111;border:1px solid #e3a0a0;border-radius:12px;padding:10px 12px;font:600 13px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 8px 24px rgba(0,0,0,.15)';d.onclick=function(){d.remove()};(document.body||document.documentElement).appendChild(d);d.innerHTML='<b>حصلت مشكلة في الصفحة، صوّرها وابعتها:</b>'}var p=document.createElement('div');p.dir='ltr';p.style.cssText='font:12px/1.4 ui-monospace,monospace;margin-top:4px;word-break:break-word';p.textContent=m+' · '+(navigator.userAgent.match(/OS [\d_]+|Chrome\/\d+|Version\/[\d.]+/g)||[]).join(' ');d.appendChild(p)}catch(e){}}
+window.__rtcErr=show;window.addEventListener('error',function(e){show((e.message||'error')+(e.lineno?' @'+e.lineno+':'+e.colno:'')+(e.filename?' '+String(e.filename).split('/').pop():''))});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&r.message==='login')return;show('promise: '+(r&&(r.message||r)))})})();
+</script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><meta name="theme-color" content="#0a3b38"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="R.T.C"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="rtc-theme">
 :root,html{color-scheme:light!important}
 /* Road Trip look (same colours and soft light as the trial version) */
 :root{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff;--accent-soft:#e3efed;--gold:#a8741b}
@@ -116,7 +122,7 @@ body.has-rtcnav .brand{display:none}
 
 <title>الحركة · رود تريب</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" media="print" onload="this.media=\'all\'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: sticky top bar with tabs, single centered column of cards, bottom-sheet forms. Road-sign teal on cool grey. */
 :root{
