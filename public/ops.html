@@ -240,6 +240,27 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
 .paper .nt{border-top:0;font-size:13px;color:#2d3748;margin:-4px 0 0;white-space:pre-line}
 .paper .inote{background:#fffbea;border:1px solid #f6e05e;border-radius:6px;padding:12px 14px;font-size:14px;color:#2d3748;white-space:pre-line;margin:0}
 .paper .cf{margin-top:auto;padding-top:14px;border-top:1px solid #a0aec0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:12.5px;color:#4a5568;text-align:center}
+.paper.inv2{padding:0;font-family:Inter,Arial,Helvetica,'Cairo',sans-serif;color:#14232b}
+.inv2 .band{background:linear-gradient(135deg,#0a3b38,#127065);color:#fff;padding:40px 52px 34px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.inv2 .logo{width:76px;height:76px;border-radius:18px;background:#fff;display:block}
+.inv2 .ttl{font-size:38px;font-weight:800;letter-spacing:1px;margin-top:14px;line-height:1}
+.inv2 .rt{text-align:right;font-size:15px;color:#cfe7e3;line-height:1.7}.inv2 .rt b{color:#fff;font-size:19px}
+.inv2 .stamp{display:inline-block;background:#1faa59;color:#fff;font-weight:800;border-radius:999px;padding:2px 14px;margin-top:4px}
+.inv2 .two{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:30px 52px 22px}
+.inv2 .two span{display:block;font-size:12px;color:#5d6f78;margin-bottom:3px}.inv2 .two b{display:block;font-size:16px}.inv2 .two small{display:block;color:#5d6f78;margin-top:2px}
+.inv2 table.it2{width:calc(100% - 104px);margin:0 52px;border-collapse:collapse;font-size:14px}
+.inv2 .it2 th{text-align:left;font-size:12px;color:#5d6f78;font-weight:600;padding:12px 10px;border-bottom:2px solid #1a9282}
+.inv2 .it2 td{padding:14px 10px;border-bottom:1px solid #e9efed;vertical-align:top}
+.inv2 .it2 td small{display:block;color:#5d6f78;margin-top:3px}
+.inv2 .r{text-align:right;white-space:nowrap}
+.inv2 .tot{display:flex;justify-content:flex-end;padding:20px 52px}
+.inv2 .tot div{background:#f3f8f7;border-radius:12px;padding:14px 20px;min-width:280px}
+.inv2 .tot p{display:flex;justify-content:space-between;gap:20px;margin:3px 0;font-size:14px}
+.inv2 .tot p.g{font-size:21px;font-weight:800;color:#0a3b38;margin-top:6px;padding-top:8px;border-top:1px solid #d7e2df}
+.inv2 .tot div>p.g:first-child{border-top:0;margin-top:0;padding-top:0}
+.inv2 .inote{margin:4px 52px 14px;background:#fffbea;border:1px solid #f6e05e;border-radius:8px;padding:12px 14px;white-space:pre-line}
+.inv2 .terms{margin:4px 52px 14px;font-size:13px;color:#2d3748;white-space:pre-line}
+.inv2 .ft{margin-top:auto;display:flex;justify-content:center;flex-wrap:wrap;gap:6px 24px;padding:16px 52px;background:#f7f4ee;border-top:3px solid #a8741b;font-size:12.5px;color:#5d6f78}
 .paper .cf b{color:#1a365d}
 .rp{background:#fff;color:#14232b;width:794px;padding:40px 48px;font-family:'Cairo',Tahoma,Arial,sans-serif;font-size:14px;line-height:1.6}
 .rp h1{font-size:22px;margin:0;color:#0b6e6e}
@@ -670,21 +691,18 @@ function invTotals(inv){
   return{sub,tax,total:sub+tax};
 }
 function invoiceHtml(inv){
+  // Design 2 (picked Dec 31 2026): teal band, line-item table, totals box. Same invoice data as before.
   const c=inv.currency||'EGP',t=invTotals(inv),paid=inv.status==='Paid';
-  const rows=(inv.lines||[]).map(l=>`<tr><td class="d"><b class="u">${esc(l.desc)}</b>${l.when?`<div class="g">${esc(l.when)}</div>`:''}${l.pickup?`<div class="bl">• Pickup Location: <span class="u">${esc(l.pickup)}</span></div>`:''}${l.dropoff?`<div class="bl">• Drop-off Location: <span class="u">${esc(l.dropoff)}</span></div>`:''}</td><td class="v u">${esc(l.vehicle||'')}</td><td class="a">${money(num(l.amount),c)}</td></tr>`).join('');
-  const extra=num(inv.taxPct)>0?`<tr class="tt"><td colspan="2">Subtotal</td><td class="a">${money(t.sub,c)}</td></tr><tr class="tt"><td colspan="2">VAT (${num(inv.taxPct)}%)</td><td class="a">${money(t.tax,c)}</td></tr>`:'';
-  return `<div class="paper" dir="ltr" lang="en">
-    <div class="ph"><div class="co">${esc(COMPANY.name)}<small>/ ${esc(COMPANY.place)}</small></div><img class="logo" src="${LOGO}" alt=""><div class="ir"><div class="ttl">INVOICE</div><div class="lab">Invoice Date:</div><div>${dmy(inv.date)}</div><div class="lab" style="margin-top:6px">Invoice No:</div><div>${esc(inv.no)}</div></div></div>
-    <h4>Customer &amp; Billing Details</h4>
-    <div class="bg"><div><div class="lab">Billed To:</div><div class="u big">${esc(inv.customer)}</div>${inv.phone?`<div style="margin-top:14px"><span class="lab">Phone:</span> ${esc(inv.phone)}</div>`:''}</div>
-      <div><div><span class="lab">Service Category:</span> ${esc(inv.category||'')}</div><div style="margin-top:14px"><span class="lab">Status:</span> ${esc(inv.status||'')}</div></div></div>
-    <h4>Transfer Details &amp; Pricing</h4>
-    <table class="it"><thead><tr><th>Description</th><th>Vehicle Type</th><th class="a">Amount (${esc(c)})</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot>${extra}<tr class="tot"><td colspan="2">${paid?'Total Paid':'Total Due'}</td><td class="a">${money(t.total,c)}</td></tr></tfoot></table>
-    ${inv.note?`<h4>Note</h4><p class="inote u">${esc(inv.note)}</p>`:''}
-    <h4>Terms &amp; Notes</h4>
-    <p class="nt u">${esc(inv.notes||'')}</p>
-    <div class="cf"><span><b>WhatsApp:</b> ${esc(COMPANY.phone)}</span><span><b>Web:</b> ${esc(COMPANY.web)}</span><span><b>Email:</b> ${esc(COMPANY.email)}</span></div></div>`;
+  const rows=(inv.lines||[]).map(l=>`<tr><td><b class="u">${esc(l.desc)}</b>${l.when?`<small>${esc(l.when)}</small>`:''}${(l.pickup||l.dropoff)?`<small class="u">${esc(l.pickup||'-')} → ${esc(l.dropoff||'-')}</small>`:''}</td><td class="u">${esc(l.vehicle||'')}</td><td class="r">${money(num(l.amount),c)}</td></tr>`).join('');
+  const tax=num(inv.taxPct)>0?`<p><span>Subtotal</span><span>${money(t.sub,c)}</span></p><p><span>VAT (${num(inv.taxPct)}%)</span><span>${money(t.tax,c)}</span></p>`:'';
+  return `<div class="paper inv2" dir="ltr" lang="en">
+    <div class="band"><div><img class="logo" src="${LOGO}" alt=""><div class="ttl">INVOICE</div></div><div class="rt"><b>${esc(inv.no)}</b><br>Issued ${dmy(inv.date)}<br>${paid?'<span class="stamp">PAID</span>':'Due on receipt'}</div></div>
+    <div class="two"><div><span>Billed to</span><b class="u">${esc(inv.customer)}</b>${inv.phone?`<small>${esc(inv.phone)}</small>`:''}</div><div><span>From</span><b>${esc(COMPANY.name)}</b><small>${esc(COMPANY.place)}</small></div><div><span>Service</span><b>${esc(inv.category||'')}</b><small>Status: ${esc(inv.status||'')}</small></div></div>
+    <table class="it2"><thead><tr><th>Description</th><th>Vehicle</th><th class="r">Amount (${esc(c)})</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tot"><div>${tax}<p class="g"><span>${paid?'Total paid':'Total due'}</span><span>${money(t.total,c)}</span></p></div></div>
+    ${inv.note?`<div class="inote u"><b>Note</b><br>${esc(inv.note)}</div>`:''}
+    ${inv.notes?`<div class="terms u"><b>Terms &amp; notes</b><br>${esc(inv.notes)}</div>`:''}
+    <div class="ft"><span>WhatsApp ${esc(COMPANY.phone)}</span><span>${esc(COMPANY.email)}</span><span>${esc(COMPANY.web)}</span></div></div>`;
 }
 const lineRow=(l={})=>`<div class="lrow"><div class="grid">
   <label class="f full">الوصف (Description)<input name="l_desc" value="${esc(l.desc||'')}"></label>
