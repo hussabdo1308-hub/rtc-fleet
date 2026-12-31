@@ -21,15 +21,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="R.T.C">
 <style>
-  :root { --bg:#f4f6f5; --fg:#10201f; --card:#fff; --line:#dfe6e4; --accent:#0f7a70; --deep:#0a3b38; --gold:#c08a2b; --bad:#c0392b; --ok:#1e8e4e; }
+  :root { --bg:#f4f1ea; --fg:#10201f; --card:#fff; --line:#e4ded2; --accent:#0f7a70; --deep:#0a3b38; --gold:#c08a2b; --bad:#c0392b; --ok:#1e8e4e; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg:#12151b; --fg:#e8ebf0; --card:#1b2029; --line:#23403d; --accent:#38c2b0; --bad:#ff6b5e; --ok:#4cc38a; }
+    :root:not([data-theme="light"]) { --bg:#0c1716; --fg:#e9f1ef; --card:#132322; --line:#23403d; --accent:#38c2b0; --bad:#ff6b5e; --ok:#4cc38a; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; padding:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px)); }
+  body { margin:0; background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),transparent 60%),var(--bg); background-attachment:fixed; color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; padding:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px)); }
   h1 { font-size:20px; margin:0 0 12px; }
   h2 { font-size:16px; margin:0 0 10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card { background:var(--card); border:0; border-radius:18px; padding:16px; margin-bottom:16px; box-shadow:0 1px 0 var(--line),0 6px 20px rgba(10,59,56,.07); }
   input, select, textarea, button { touch-action:manipulation; }
   input, select, textarea, button { font:inherit; font-size:16px; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
   button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
