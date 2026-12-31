@@ -300,7 +300,7 @@ const TYPES={arrival:'استقبال مطار',departure:'توديع مطار',h
 const STATUS={new:'جديدة',confirmed:'مؤكدة',ongoing:'في الطريق',done:'تمت',cancelled:'ملغية'};
 const CATS=['بنزين','صيانة','غسيل','جراج وانتظار','رسوم مطار','بقشيش','سلفة','مرتبات','أخرى'];
 const VTYPES=['سيدان','ميني فان','ميني باص','باص','VIP'];
-const TABS=[['today','اليوم'],['bookings','الحجوزات'],['invoices','الفواتير'],['fleet','العربيات والسواقين'],['ledger','اليوميات'],['reports','التقارير'],['car','GS4 Max']];
+const TABS=[['today','اليوم والحسابات'],['bookings','الحجوزات'],['invoices','الفواتير'],['fleet','العربيات والسواقين'],['reports','التقارير'],['car','GS4 Max']];
 const COLS=['trips','vehicles','drivers','ledger','invoices','costs','carruns','carcosts','cardebts','carpays','carcfg'];
 const PRIV=['ledger','costs','carruns','carcosts','cardebts','carpays','carcfg'],ADMIN_TABS=['ledger','reports','car'];
 let isAdmin=true;
@@ -439,7 +439,10 @@ function vToday(){
   const rest=isAdmin?K('اتنفذت',c.done)+K('تكاليف الرحلات',fmt(c.costs))+K('مكسب الرحلات',fmt(c.tripProfit))+K('إيرادات تانية',fmt(c.inc))+K('مصروفات عامة',fmt(c.exp)):'';
   const kp=`<div class="kpis kpis4">${main}</div>${rest?`<details class="morek"><summary>باقي أرقام اليوم</summary><div class="kpis">${rest}</div></details>`:''}`;
   const body=ts.length?`<div class="cards">${ts.map(tripCard).join('')}</div>`:emptyBox('مفيش رحلات في اليوم ده','ضيف أول حجز، أو حمّل بيانات تجريبية تشوف بيها السيستم شغال.');
-  return head+kp+body;
+  const lg=ledgerOn(day);
+  const en=lg.length?lg.map(l=>`<div class="row"><div class="grow"><b>${esc(l.category||'')}</b><small>${esc(l.note||'')}${l.vehicleId?' · '+esc(vehName(l.vehicleId)):''}</small></div><span class="amt ${l.kind==='in'?'in':'out'}">${l.kind==='in'?'+':'-'}${fmt(num(l.amount))}</span><button class="btn small w" data-act="edit-entry" data-id="${l.id}">تعديل</button></div>`).join(''):'<div class="empty">مفيش مصروفات أو إيرادات تانية في اليوم ده.</div>';
+  const money=isAdmin?`<section class="panel" style="margin-top:14px"><div class="bar" style="margin-bottom:8px"><h3 style="margin:0">مصروفات وإيرادات اليوم</h3><div class="actions"><button class="btn w" data-act="copy-day">انسخ ملخص اليوم</button><button class="btn primary w" data-act="new-entry">+ قيد جديد</button></div></div><div class="rows">${en}</div><p class="mu" style="margin:10px 0 0">صافي اليوم = مكسب الرحلات ${fmt(c.tripProfit)} + إيرادات تانية ${fmt(c.inc)} − مصروفات ${fmt(c.exp)} = <b>${fmt(c.net)}</b></p></section>`:'';
+  return head+kp+body+money;
 }
 function emptyBox(t,s){
   const none=!state.trips.length&&!state.drivers.length&&!state.vehicles.length;
@@ -510,9 +513,10 @@ function dueAlerts(){
   return out.join('');
 }
 function render(){
+  if(view==='ledger')view='today';
   renderTabs();
   const v=$('#view');
-  v.innerHTML=((view==='today'||view==='car')?dueAlerts():'')+({today:vToday,bookings:vBookings,invoices:vInvoices,fleet:vFleet,ledger:vLedger,reports:vReports,car:vCar}[view])();
+  v.innerHTML=((view==='today'||view==='car')?dueAlerts():'')+({today:vToday,bookings:vBookings,invoices:vInvoices,fleet:vFleet,ledger:vToday,reports:vReports,car:vCar}[view])();
 }
 
 /* ---------- forms ---------- */
