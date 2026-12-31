@@ -1,17 +1,18 @@
 {
-  "name": "R.T.C Road Trip",
-  "short_name": "R.T.C",
-  "description": "إدارة الحجوزات والعربيات والحسابات",
+  "name": "RTC Fleet · Road Trip",
+  "short_name": "Road Trip",
+  "description": "سيستم رود تريب للتشغيلات والحسابات",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#00897b",
+  "background_color": "#0a3b38",
+  "theme_color": "#0a3b38",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

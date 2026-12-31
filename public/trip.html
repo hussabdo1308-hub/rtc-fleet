@@ -14,8 +14,8 @@
 </style>
 </head>
 <body>
-<main id="v" class="phone"><div class="state"><img class="logo" src="/logo.png" alt="Road Trip" style="width:72px;height:auto"><p>بيفتح الرحلة، ثواني...</p></div></main>
-<div class="sign" id="sign"><img src="/logo.png" alt="Road Trip"><div style="opacity:.8">Road Trip welcomes you</div><div class="nm" id="signname"></div><button class="btn b-soft" id="signx">اقفل اللافتة</button></div>
+<main id="v" class="phone"><div class="state"><img class="logo" src="/logo.png?v=2" alt="Road Trip" style="width:72px;height:auto"><p>بيفتح الرحلة، ثواني...</p></div></main>
+<div class="sign" id="sign"><img src="/logo.png?v=2" alt="Road Trip"><div style="opacity:.8">Road Trip welcomes you</div><div class="nm" id="signname"></div><button class="btn b-soft" id="signx">اقفل اللافتة</button></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 {
@@ -63,7 +63,7 @@ function render(){
  $('v').innerHTML=`<div class="cm"><div class="cm-map"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="road" d="${P}"/><path class="mid" d="${P}"/><path class="gone" id="gone" d="${P}"/><circle cx="40" cy="250" r="9" fill="var(--wa)"/><circle cx="360" cy="50" r="9" fill="var(--deep)"/><g id="cmcar"><circle r="17" fill="var(--teal)" stroke="#fff" stroke-width="3"/><g transform="translate(-10 -11) scale(.85)" stroke="#fff" fill="none" stroke-width="2.2">${IC.car}</g></g></svg>
  <button class="cm-call" data-help>المكتب</button>
  <div class="cm-chip" style="top:12px;right:12px"><span class="mute">${dayName(b.date)}</span><b>${esc(b.time)}</b>${dueText(b)}</div>
- <div class="cm-chip" style="bottom:40px;left:12px"><img class="logo" style="width:30px;height:30px;vertical-align:middle" src="/logo.png" alt=""> <span dir="ltr">${esc(b.id)}</span></div></div>
+ <div class="cm-chip" style="bottom:40px;left:12px"><img class="logo" style="width:30px;height:30px;vertical-align:middle" src="/logo.png?v=2" alt=""> <span dir="ltr">${esc(b.id)}</span></div></div>
  <div class="cm-sheet"><div class="chips">${[0,1,2,3].map(i=>`<button class="${b.ds>i?'d':b.ds===i?'n':''}" data-c="${i}" ${b.ds===i?'':'disabled'}>${svg(CI[i])}${b.ds>i?'✓ ':''}${NEXT[i]}</button>`).join('')}</div>
  <p style="margin:-6px 0 12px;font-weight:700;text-align:center">الحالة: ${DS[b.ds]}</p>${b.ds===0&&nPh(b)<4?`<button class="btn b-gold" data-t="3" style="width:100%;margin-bottom:12px">صوّر العربية الأول (${nPh(b)}/4)</button>`:''}
  <div class="seg">${['الرحلة','العميل','الفلوس','العربية'].map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('')}</div>${body}</div>${helpSheet()}</div>`;
@@ -92,7 +92,7 @@ function upload(inp){
 $('signx').onclick=()=>$('sign').classList.remove('on');
 async function load(){
  try{B=await call('GET','');render()}
- catch(e){$('v').innerHTML=`<div class="state"><img class="logo" src="/logo.png" alt="Road Trip" style="width:72px;height:auto"><h2>${e.status===404?'اللينك ده مش شغال':'مش قادر يفتح الرحلة دلوقتي'}</h2><p class="mute">${e.status===404?'ممكن الرحلة اتلغت أو اللينك ناقص. كلّم المكتب.':'اتأكد من النت وجرّب تاني.'}</p><button class="btn b-teal" id="again">جرّب تاني</button><p><a href="tel:${esc(OFFICE.replace(/\s/g,''))}">المكتب: <span dir="ltr">${esc(OFFICE)}</span></a></p></div>`;const a=$('again');if(a)a.onclick=load}
+ catch(e){$('v').innerHTML=`<div class="state"><img class="logo" src="/logo.png?v=2" alt="Road Trip" style="width:72px;height:auto"><h2>${e.status===404?'اللينك ده مش شغال':'مش قادر يفتح الرحلة دلوقتي'}</h2><p class="mute">${e.status===404?'ممكن الرحلة اتلغت أو اللينك ناقص. كلّم المكتب.':'اتأكد من النت وجرّب تاني.'}</p><button class="btn b-teal" id="again">جرّب تاني</button><p><a href="tel:${esc(OFFICE.replace(/\s/g,''))}">المكتب: <span dir="ltr">${esc(OFFICE)}</span></a></p></div>`;const a=$('again');if(a)a.onclick=load}
 }
 load();
 }

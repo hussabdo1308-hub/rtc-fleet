@@ -10,17 +10,19 @@
     { href: '/ops.html?only=car', label: 'GS4 Max', admin: true },
     { href: '/#users', label: 'المستخدمين', admin: true }
   ];
-  var css = '#rtcnav{position:relative;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top,0px));' +
-    'background:linear-gradient(135deg,#0a3b38,#0f5e57);color:#fff;direction:rtl;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2)}' +
-    '#rtcnav img{height:34px;width:34px;object-fit:contain;background:#fff;border-radius:9px;padding:2px;flex:0 0 auto}' +
-    '#rtcnav nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1 1 auto}' +
+  var css = '#rtcnav,#rtcnav *{box-sizing:border-box;margin:0}' +
+    '#rtcnav{position:relative;z-index:30;display:flex;align-items:center;gap:8px;height:auto;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top,0px));' +
+    'background:linear-gradient(135deg,#0a3b38,#0f5e57);direction:rtl;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2)}' +
+    '#rtcnav .lg{flex:0 0 36px;width:36px;height:36px;border-radius:10px;display:block}' +
+    '#rtcnav nav{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-width:0}' +
     '#rtcnav nav::-webkit-scrollbar{display:none}' +
-    '#rtcnav a{color:#fff;text-decoration:none;white-space:nowrap;padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.12);min-height:38px;display:inline-flex;align-items:center}' +
-    '#rtcnav a.on{background:#c08a2b}' +
-    '#rtcnav a.hid{display:none}';
+    '#rtcnav nav a{flex:0 0 auto;height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;' +
+    'font-size:14px;font-weight:600;line-height:1;color:#fff;text-decoration:none;background:rgba(255,255,255,.12);border:0}' +
+    '#rtcnav nav a.on{background:#c08a2b}' +
+    '#rtcnav nav a.hid{display:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var bar = document.createElement('div'); bar.id = 'rtcnav';
-  var html = '<a href="/" aria-label="الرئيسية" style="padding:0;background:none"><img src="/logo.png" alt=""></a><nav aria-label="أقسام السيستم">';
+  var html = '<img class="lg" src="/logo.png?v=2" alt="Road Trip"><nav aria-label="أقسام السيستم">';
   links.forEach(function (l) {
     var on = l.href === here || (l.href === '/ops.html' && here === '/ops.html');
     html += '<a href="' + l.href + '"' + (on ? ' class="on" aria-current="page"' : '') + (l.admin ? ' data-admin="1"' : '') + '>' + l.label + '</a>';

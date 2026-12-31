@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RTC Fleet</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon-32.png?v=2" sizes="32x32"><link rel="icon" href="/icon-192.png?v=2" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#0a3b38">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
@@ -56,7 +56,7 @@
   .opsframe { display:block; width:100%; border:0; border-radius:12px; background:transparent; }
   details.imp > summary { cursor:pointer; font-weight:600; }
   #boot { min-height:70vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
-  #boot img { height:96px; width:auto; }
+  #boot img { height:96px; width:96px; }
   #boot .spin { width:30px; height:30px; border-radius:50%; border:4px solid var(--line); border-top-color:var(--accent); animation:bootspin 1s linear infinite; }
   @keyframes bootspin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { #boot .spin { animation:none; } }
@@ -83,11 +83,11 @@
     transform:perspective(500px) rotateX(62deg); opacity:.6; }
   body.auth #boot { color:#e9f4f2; }
   body.auth #boot .muted { color:#a9c7c2; }
-  body.auth #boot img, .brandlogo { background:#fff; border-radius:22px; padding:10px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  body.auth #boot img, .brandlogo { border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.3), 0 0 0 3px rgba(255,255,255,.9); }
   body.auth #boot .spin { border-color:rgba(255,255,255,.18); border-top-color:var(--gold); }
   #login.authcard { position:relative; max-width:400px; margin:max(6vh,24px) auto 24px; text-align:center; padding:28px 24px 22px; border:0; border-radius:22px;
     background:var(--card); box-shadow:0 24px 60px rgba(0,0,0,.35); }
-  #login .brandlogo { height:104px; width:auto; margin:-78px auto 10px; display:block; }
+  #login .brandlogo { height:96px; width:96px; margin:-74px auto 12px; display:block; }
   #login h1 { font-size:22px; margin:4px 0 2px; }
   #login .sub { color:#6b7d7a; font-size:14px; margin:0 0 18px; }
   #login .fld { position:relative; }
@@ -101,14 +101,14 @@
   .apphead { background:linear-gradient(135deg,#0a3b38,#0f5e57); color:#fff; border-radius:16px; padding:12px 14px; margin-bottom:16px; }
   .apphead h1 { margin:0; font-size:19px; line-height:1.2; }
   .apphead .tag { font-size:12px; color:#bfe0db; }
-  .apphead img { height:48px; width:auto; background:#fff; border-radius:12px; padding:4px; }
+  .apphead img { height:46px; width:46px; border-radius:12px; box-shadow:0 0 0 2px rgba(255,255,255,.85); }
   .apphead #whoami { color:#cfe7e3; }
   .apphead .ghost { color:#fff; border-color:rgba(255,255,255,.35); }
 </style>
 </head>
 <body class="auth">
 <section id="boot" aria-live="polite">
-  <img src="/logo.png" alt="Road Trip">
+  <img src="/logo.png?v=2" alt="Road Trip">
   <div class="spin" id="bootSpin" aria-hidden="true"></div>
   <b id="bootTitle">بيفتح السيستم، ثواني...</b>
   <div class="muted" id="bootText" style="font-size:14px;max-width:420px">لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.</div>
@@ -117,7 +117,7 @@
   <button type="button" id="bootLogin" class="ghost hidden">افتح صفحة الدخول</button>
 </section>
 
-<section id="login" class="card authcard hidden"><img class="brandlogo" src="/logo.png" alt="Road Trip">
+<section id="login" class="card authcard hidden"><img class="brandlogo" src="/logo.png?v=2" alt="Road Trip">
   <h1>أهلاً بيك في RTC Fleet</h1>
   <p class="sub">سيستم رود تريب للتشغيلات والحسابات</p>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
@@ -138,7 +138,7 @@
 
 <section id="app" class="hidden">
   <div class="top apphead">
-    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.png" alt="Road Trip"><div><h1>RTC Fleet</h1><div class="tag">رود تريب · التشغيلات والحسابات</div></div></div>
+    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.png?v=2" alt="Road Trip"><div><h1>RTC Fleet</h1><div class="tag">رود تريب · التشغيلات والحسابات</div></div></div>
     <div class="row" style="flex:0 0 auto">
       <span id="whoami" class="muted"></span>
       <button class="ghost" id="logoutBtn">خروج</button>
