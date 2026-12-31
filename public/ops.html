@@ -399,7 +399,7 @@ function calc(trips,ledger){
 }
 const costLine=t=>{const c=costOf(t.id),pr=tripProfit(t);return `<div class="money cost"><span>عربية ${fmt(num(c.vehicleCost))}</span><span>سواق ${fmt(num(c.driverFee))}</span><span>كروت ${fmt(num(c.cardsCost))}</span>${num(c.otherCost)?`<span>تانية ${fmt(num(c.otherCost))}</span>`:''}<b class="${pr<0?'neg':'pos'}">المكسب ${fmt(pr)}</b></div>`};
 const costFields=id=>{const c=costOf(id),n=(l,k)=>fld(l,k,c[k]||'','type="number" min="0" step="any" inputmode="decimal"');
-  return `<h3 class="full costh">تكاليف الرحلة (أنت بس اللي بتشوفها)</h3>${n('أجر العربية','vehicleCost')}${n('أجر السائق','driverFee')}${n('كروت دخول ورسوم مطار ومواقف','cardsCost')}${n('تكاليف أخرى','otherCost')}`};
+  return `<h3 class="full costh">تكاليف الرحلة (أنت بس اللي بتشوفها)</h3>${n('أجر العربية (لو GS4 Max: ده نصيبها وبيروح صفحتها لما الحجز يبقى تم)','vehicleCost')}${n('أجر السائق','driverFee')}${n('كروت دخول ورسوم مطار ومواقف','cardsCost')}${n('تكاليف أخرى','otherCost')}`};
 function conflict(t){
   if(t.status==='cancelled'||!t.time)return false;
   return state.trips.some(o=>o.id!==t.id&&o.date===t.date&&o.time===t.time&&o.status!=='cancelled'&&((t.driverId&&o.driverId===t.driverId)||(t.vehicleId&&o.vehicleId===t.vehicleId)));
@@ -421,7 +421,7 @@ function renderTabs(){
   $('#tabs').innerHTML=TABS.filter(([k])=>isAdmin||!ADMIN_TABS.includes(k)).map(([k,l])=>`<button class="tab" data-act="tab" data-v="${k}" aria-current="${view===k}">${l}</button>`).join('');
 }
 function tripCard(t){
-  const srcChip=(t.source?`<span class="chip">${esc(t.source)}</span>`:'')+(t.via?`<span class="chip">تبع ${esc(t.via)}</span>`:'')+(t.gacCounted?'<span class="chip">محسوبة في GAC</span>':'');
+  const srcChip=(t.source?`<span class="chip">${esc(t.source)}</span>`:'')+(t.via?`<span class="chip">تبع ${esc(t.via)}</span>`:'')+(t.gacCounted?'<span class="chip">محسوبة في GAC</span>':(t.vehicleId&&t.vehicleId===gacVid()&&num(costOf(t.id).vehicleCost)>0?`<span class="chip">${fmt(num(costOf(t.id).vehicleCost))} لـ GAC</span>`:''));
   const dOpts='<option value="">السواق: مش محدد</option>'+state.drivers.filter(d=>d.active!==false||d.id===t.driverId).map(d=>`<option value="${d.id}" ${d.id===t.driverId?'selected':''}>${esc(d.name)}</option>`).join('');
   const vOpts='<option value="">العربية: مش محددة</option>'+state.vehicles.filter(v=>v.active!==false||v.id===t.vehicleId).map(v=>`<option value="${v.id}" ${v.id===t.vehicleId?'selected':''}>${esc(v.name)}${v.plate?' - '+esc(v.plate):''}</option>`).join('');
   const price=num(t.price),paid=num(t.paid),due=price-paid;
@@ -895,6 +895,7 @@ function debtParts(d){
 let carYear=false;
 let carDay=null;
 const carCfg=()=>byId('carcfg','main')||{};
+const gacVid=()=>carCfg().gacVehicleId||((state.vehicles.find(x=>/gac|gs4|جي ?[اإ]ي ?سي/i.test((x.name||'')+' '+(x.plate||'')))||{}).id)||'';
 function carTarget(){return num(carCfg().target)||60000}
 function vCarYear(){
   const y=month.slice(0,4),T=carTarget(),X=num(carCfg().expense),B=carCfg().base||'2026-11-30';
@@ -1023,7 +1024,7 @@ async function toBoard(tid,tt){
     const b=crypto.getRandomValues(new Uint8Array(12));const token=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     const oid='RT-'+Date.now().toString(36).toUpperCase().slice(-6);
     const rest=num(t.price)-num(t.paid);
-    const o={tripId:tid,src:t.source||'',via:t.via||'',name:t.customer||'',phone:t.phone||'',from:t.from||'',to:t.to||'',date:t.date,time:t.time||'',flight:t.flight||'',car:v?(v.type||v.name):'سيدان',pax:+t.pax||1,bags:0,
+    const o={tripId:tid,src:t.source||'',via:t.via||'',carShare:v&&v.id===gacVid()?num(costOf(tid).vehicleCost):0,name:t.customer||'',phone:t.phone||'',from:t.from||'',to:t.to||'',date:t.date,time:t.time||'',flight:t.flight||'',car:v?(v.type||v.name):'سيدان',pax:+t.pax||1,bags:0,
       pay:num(t.price)>0&&rest<=0?'paid':'cash',amt:rest>0?fmt(rest)+' جنيه':'',price:num(t.price),
       driverId:d?d.id:'',drv:d?d.name:'',drvPhone:d?(d.phone||''):'',vehicleId:v?v.id:'',plate:v?(v.plate||''):'',
       st:d?1:0,ds:0,token,log:d?[dmy(ymd(new Date()))+' اتوزعت على '+d.name+' من الحجوزات']:[],createdAt:Date.now(),updatedAt:Date.now()};

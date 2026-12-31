@@ -313,6 +313,70 @@ async function recordGacRun(orderId, d) {
   return true;
 }
 
+// Split for a job on the GAC car: the car's share (أجر العربية in the booking's costs) goes to GS4 Max as a run,
+// and the booking stays in the diary, where price minus that share is the commission. Only when a share is entered;
+// old GAC bookings (no share, marked gacCounted) keep their old handling. Nothing is deleted: a cancelled job's run goes to 0.
+async function syncGacFromTrip(tripId) {
+  const gac = await gacVehicleId();
+  if (!gac || !tripId) return false;
+  const [tr, co] = await Promise.all([
+    sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(tripId)}&select=data&limit=1` }),
+    sb('GET', 'app_records', { query: `?col=eq.costs&id=eq.${encodeURIComponent(tripId)}&select=data&limit=1` }),
+  ]);
+  const t = tr[0] && tr[0].data, share = Number(co[0] && co[0].data && co[0].data.vehicleCost) || 0;
+  const runId = `trip-${tripId}`;
+  const had = await sb('GET', 'app_records', { query: `?col=eq.carruns&id=eq.${encodeURIComponent(runId)}&select=data&limit=1` });
+  const old = had[0] && had[0].data;
+  const counts = t && t.vehicleId === gac && share > 0 && !t.gacCounted && t.status === 'done';
+  if (!counts && !old) return false;
+  const airport = (x) => /مطار|airport/i.test(String(x || ''));
+  const run = counts ? {
+    ...(old || {}), date: t.date, time: t.time || '', source: (old && old.source) || 'direct',
+    rkind: airport(t.from) ? 'arrival' : airport(t.to) ? 'departure' : 'other', company: t.via || '',
+    customer: `${t.customer || ''} (من الحجوزات · نصيب العربية من ${Number(t.price) || 0})`, from: t.from || '', to: t.to || '',
+    km: (old && old.km) || 0, price: share, tripId, createdAt: (old && old.createdAt) || Date.now(), updatedAt: Date.now(),
+  } : { ...old, price: 0, customer: `${String(old.customer || '').replace(/ \(اتلغت\)$/, '')} (اتلغت)`, updatedAt: Date.now() };
+  await sb('POST', 'app_records', { body: { col: 'carruns', id: runId, data: run, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  return counts ? share : 0;
+}
+
+// A finished operation on the GAC car with the car's share entered: the booking goes into the diary (marked done),
+// its car cost is set to the share, and syncGacFromTrip puts the share in GS4 Max.
+async function recordSplitTrip(orderId, d) {
+  const share = Number(d.carShare) || 0;
+  let tid = d.tripId;
+  if (tid) {
+    const rows = await sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(tid)}&select=data&limit=1` });
+    if (!rows.length) tid = null;
+    else {
+      const t = rows[0].data || {};
+      const upd = { ...t, status: 'done', driverId: t.driverId || d.driverId || '', vehicleId: d.vehicleId, orderId, updatedAt: Date.now() };
+      delete upd.gacCounted;
+      await sb('POST', 'app_records', { body: { col: 'trips', id: tid, data: upd, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    }
+  }
+  if (!tid) {
+    tid = `ord-${orderId}`;
+    const have = await sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(tid)}&select=id&limit=1` });
+    if (!have.length) {
+      const airport = (t) => /مطار|airport/i.test(String(t || ''));
+      const price = Number(d.price) || 0;
+      await sb('POST', 'app_records', { body: { col: 'trips', id: tid, data: {
+        date: d.date, time: d.time || '', customer: d.name || '', phone: d.phone || '', from: d.from || '', to: d.to || '',
+        type: d.flight || airport(d.from) ? 'arrival' : airport(d.to) ? 'departure' : 'other',
+        status: 'done', price, paid: price, pax: Number(d.pax) || 0, driverId: d.driverId || '', vehicleId: d.vehicleId || '',
+        source: d.src || '', via: d.via || '',
+        notes: `من لوحة التشغيلات · ${orderId}${d.flight ? ' · طيارة ' + d.flight : ''}${d.plate ? ' · ' + d.plate : ''}`,
+        orderId, createdAt: Date.now(), updatedAt: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    }
+  }
+  const co = await sb('GET', 'app_records', { query: `?col=eq.costs&id=eq.${encodeURIComponent(tid)}&select=data&limit=1` });
+  const c = (co[0] && co[0].data) || {};
+  await sb('POST', 'app_records', { body: { col: 'costs', id: tid, data: { ...c, id: tid, vehicleCost: share }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  await syncGacFromTrip(tid);
+  return tid;
+}
+
 // A finished operation that is NOT on the GAC car goes into the transport diary (يوميات النقل) as a done trip,
 // so it is not typed in twice. GAC trips stay in GAC only, to keep the two totals apart. Never overwrites.
 async function recordDiaryTrip(orderId, d) {
@@ -380,10 +444,16 @@ async function handleTrip(req, res, method, token, action) {
     const nd = { ...d, ds: to, st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}${noPhotos ? ` (من غير صور العربية: ${shots}/4)` : ''}`], updatedAt: Date.now() };
     if (noPhotos) nd.startedWithoutPhotos = shots;
     if (to >= 4) {
+      const gacId = await gacVehicleId().catch(() => null);
+      if (gacId && nd.vehicleId === gacId && Number(nd.carShare) > 0) {
+        try { await recordSplitTrip(row.id, nd); nd.gacRun = true; nd.diaryTrip = true; nd.log.push(`${cairoNow()} اتقسمت: ${money(nd.carShare)} جنيه لـ GAC، و${money((Number(nd.price) || 0) - Number(nd.carShare))} جنيه عمولة في الحجوزات والحسابات`); }
+        catch (e) { console.error('split failed', e); }
+      } else {
       try { if (await recordGacRun(row.id, nd)) { nd.gacRun = true; nd.log.push(`${cairoNow()} اتسجلت تشغيلة في GAC بـ ${Number(nd.price) || 0} جنيه`); } }
       catch (e) { console.error('gac run failed', e); }
       try { if (await recordDiaryTrip(row.id, nd)) { nd.diaryTrip = true; nd.log.push(`${cairoNow()} اتسجلت في يوميات النقل بـ ${Number(nd.price) || 0} جنيه`); } }
       catch (e) { console.error('diary trip failed', e); }
+      }
     }
     await store(nd);
     notify(to >= 4 ? 'الرحلة خلصت' : `السواق: ${TRIP_STEPS[to]}${noPhotos ? ' من غير صور' : ''}`, `${d.drv || 'السواق'} · ${d.name || ''} · ${d.from || ''} ← ${d.to || ''}${to >= 4 && Number(d.price) ? ' · ' + money(d.price) + ' جنيه' : ''}`, `/orders.html?sel=${encodeURIComponent(row.id)}`);
@@ -569,6 +639,7 @@ async function handleApi(req, res, url) {
         body: { col, id, data: b.data || {}, updated_at: new Date().toISOString() },
         prefer: 'resolution=merge-duplicates,return=minimal',
       });
+      if (col === 'trips' || col === 'costs') { try { await syncGacFromTrip(id); } catch (e) { console.error('gac split sync failed', e); } }
       return send(res, 200, { ok: true });
     }
     if (method === 'DELETE' && id) {

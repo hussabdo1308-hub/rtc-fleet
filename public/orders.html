@@ -203,6 +203,7 @@ function renderDetail(){
  <div class="f"><label for="d-veh">العربية</label><select id="d-veh"><option value="">عربية مش متسجلة</option>${S.vehicles.map(v=>`<option value="${esc(v.id)}" ${v.id===b.vehicleId?'selected':''}>${esc(v.name)}${v.plate?' · '+esc(v.plate):''}${v.id===S.gac?' (GAC)':''}</option>`).join('')}</select></div></div>
  <div class="two"><div class="f"><label for="d-plate">نمرة العربية</label><input id="d-plate" value="${esc(b.plate||'')}" placeholder="ب ط ر 1234"></div>
  <div class="f"><label for="d-price">سعر الرحلة بالجنيه</label><input id="d-price" type="number" min="0" step="any" inputmode="decimal" value="${esc(b.price||'')}"></div></div>
+ <div class="f" id="shareBox" hidden><label for="d-share">نصيب العربية بالجنيه (بيروح GS4 Max)</label><input id="d-share" type="number" min="0" step="any" inputmode="decimal" value="${esc(b.carShare||'')}" placeholder="مثلاً 800"></div>
  <p class="mute" id="gacNote" style="font-size:13px;margin:0 0 8px"></p>
  <button class="btn b-teal" id="assign">${assigned?'حدّث وطلّع الرسالة تاني':'وزّع وطلّع أمر التشغيل'}</button></div>
  ${assigned?`<div class="msg" id="msg">${esc(order(b))}</div>
@@ -217,11 +218,13 @@ function renderDetail(){
  ${S.canWrite&&b.st<3?`<button class="btn b-soft w" id="cancel" style="margin-top:10px">${b.cx?'اضغط تاني لتأكيد الإلغاء':'إلغاء الحجز'}</button>`:''}`;
  const as=$('assign');if(as)as.onclick=async()=>{const id=$('d-drv').value;if(!id){toast('اختار سواق الأول');return}
   const d=S.drivers.find(x=>x.id===id);let fresh=b;try{fresh=(await list('orders')).find(x=>x.id===b.id)||b}catch(e){}
-  const vid=$('d-veh').value;const nb={...fresh,driverId:id,drv:d.name,drvPhone:d.phone||'',vehicleId:vid,plate:$('d-plate').value.trim(),price:+$('d-price').value||0,log:[...(fresh.log||[])]};
+  const vid=$('d-veh').value;const nb={...fresh,driverId:id,drv:d.name,drvPhone:d.phone||'',vehicleId:vid,plate:$('d-plate').value.trim(),price:+$('d-price').value||0,carShare:vid&&vid===S.gac?(+$('d-share').value||0):0,log:[...(fresh.log||[])]};
   if(!nb.token)nb.token=token();
   if(nb.st===0){nb.st=1;nb.log.push(dmy(t0())+' '+hm()+' اتوزعت على '+d.name)}else nb.log.push(dmy(t0())+' '+hm()+' اتحدّثت: '+d.name);
   as.disabled=true;try{await put(nb);Object.assign(b,nb);renderOps();toast('أمر التشغيل جاهز')}catch(e){as.disabled=false;toast('الحفظ ماتمش، جرّب تاني')}};
- const vs=$('d-veh');if(vs){const gn=()=>{const v=S.vehicles.find(x=>x.id===vs.value);$('gacNote').textContent=S.gac&&vs.value===S.gac?'الرحلة دي على عربية GAC، فلما السواق يقفلها هتتسجل تشغيلة في GAC بالسعر ده لوحدها.':''};vs.onchange=()=>{const v=S.vehicles.find(x=>x.id===vs.value);if(v&&v.plate)$('d-plate').value=v.plate;gn()};gn()}
+ const vs=$('d-veh');if(vs){const gn=()=>{const g=S.gac&&vs.value===S.gac;$('shareBox').hidden=!g;const p=+$('d-price').value||0,sh=+$('d-share').value||0;
+   $('gacNote').textContent=!g?'':sh>0?('لما السواق يقفلها: '+sh.toLocaleString('en-US')+' جنيه تروح GS4 Max، و'+(p-sh).toLocaleString('en-US')+' جنيه عمولة في الحجوزات والحسابات.'):'الرحلة دي على عربية GAC. اكتب نصيب العربية عشان الباقي يتحسب عمولة. لو سبته فاضي، السعر كله هيروح GAC زي الأول.'};
+  $('d-share').oninput=gn;$('d-price').oninput=gn;vs.onchange=()=>{const v=S.vehicles.find(x=>x.id===vs.value);if(v&&v.plate)$('d-plate').value=v.plate;gn()};gn()}
  const cl=$('copylink');if(cl)cl.onclick=async()=>{const t=link(b);try{await navigator.clipboard.writeText(t);toast('اتنسخ لينك السواق')}catch(e){const i=$('dlink');i.focus();i.select();try{document.execCommand('copy');toast('اتنسخ لينك السواق')}catch(_){toast('حدّد اللينك وانسخه')}}};
  const cp=$('copy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(order(b));toast('اتنسخت')}catch(e){toast('النسخ مش متاح هنا، حدّد النص وانسخه')}};
  const pb=$('pics');if(pb)pb.onclick=async()=>{pb.disabled=true;try{const ph=await call('GET','/api/orders/'+encodeURIComponent(b.id)+'/photos');const names=['برّه من قدام','برّه من ورا','الكنبة من جوّه','الشنطة'];$('picbox').innerHTML=ph.sort((x,y)=>x.side-y.side).map(x=>`<figure style="margin:0"><img src="${esc(x.img)}" alt="${names[x.side]||''}" style="width:100%;border-radius:12px;display:block"><figcaption class="mute" style="font-size:13px;text-align:center">${names[x.side]||''}</figcaption></figure>`).join('')||'<p class="mute">مفيش صور</p>'}catch(e){toast('الصور ماتحمّلتش')}finally{pb.disabled=false}};
