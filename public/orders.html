@@ -10,6 +10,17 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 .proto{position:sticky;top:0;z-index:5}
+/* when the shared top bar is there, the page's own tabs and big titles would repeat it */
+body.has-rtcnav .proto .tabs,body.has-rtcnav #home,body.has-rtcnav main>h1{display:none!important}
+body.has-rtcnav .proto{position:static;padding:6px 16px;background:transparent;color:var(--mute)}
+main.wrap{animation:rtcin .2s ease-out}
+.xbar{margin:14px 0 0;padding:0 14px}
+.xbar>summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:var(--teal);list-style:none}
+.xbar>summary::-webkit-details-marker{display:none}
+.xbar>summary::before{content:"↓";font-size:18px}
+.xbar .xin{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:0 0 14px}
+@keyframes rtcin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main.wrap{animation:none}}
 .proto .home{color:#fff;text-decoration:none;font-weight:700}
 .sync{font-size:13px;opacity:.85}
 .ro .w{display:none!important}
@@ -29,18 +40,21 @@
   <h1>التشغيلات</h1>
   <div class="mute" id="today"></div>
   <div class="notice"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>كل حجز جديد بيظهر هنا بحالة <b>مستني سواق</b> لحد ما تختار له سواق. بعدها بيطلع أمر التشغيل ولينك صفحة السواق.</span></div>
-  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0">
-    <div class="f" style="margin:0"><label for="x-from">من يوم</label><input id="x-from" type="date"></div>
-    <div class="f" style="margin:0"><label for="x-to">لحد يوم</label><input id="x-to" type="date"></div>
-    <button class="btn b-soft" id="xlsx" type="button">تنزيل Excel</button>
-    <div class="f" id="gacBox" style="margin:0;margin-inline-start:auto" hidden><label for="gacSel">عربية GAC (تشغيلاتها بتتحسب في GAC)</label><select id="gacSel"></select></div>
-  </div>
   <div class="two" id="totals" style="margin-bottom:4px"></div>
   <div class="stats" id="stats"></div>
   <div class="grid">
     <div class="list" id="list"></div>
     <section class="card" id="detail"></section>
   </div>
+  <details class="xbar card">
+    <summary>تنزيل Excel وعربية GAC</summary>
+  <div class="xin">
+    <div class="f" style="margin:0"><label for="x-from">من يوم</label><input id="x-from" type="date"></div>
+    <div class="f" style="margin:0"><label for="x-to">لحد يوم</label><input id="x-to" type="date"></div>
+    <button class="btn b-soft" id="xlsx" type="button">تنزيل Excel</button>
+    <div class="f" id="gacBox" style="margin:0;margin-inline-start:auto" hidden><label for="gacSel">عربية GAC (تشغيلاتها بتتحسب في GAC)</label><select id="gacSel"></select></div>
+  </div>
+  </details>
 </main>
 
 <main id="v-new" class="wrap" hidden>
@@ -92,7 +106,7 @@ const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes()
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 const rnd=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(n));return[...b].map(x=>a[x%a.length]).join('')};
 const token=()=>{const b=crypto.getRandomValues(new Uint8Array(12));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-if(window.top!==window){$('home').hidden=true;try{if(window.top.location.pathname==='/work.html'){const tb=$('tabs');if(tb)tb.style.display='none'}}catch(e){}}
+if(window.top!==window){$('home').hidden=true}
 
 let S={b:[],drivers:[],vehicles:[],sel:null,f:-1,canWrite:true};
 const t0=()=>ymd(new Date()),t1=()=>ymd(new Date(Date.now()+864e5));
@@ -267,6 +281,6 @@ setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 </script>
-<script src="/nav.js?v=6"></script>
+<script src="/nav.js?v=7"></script>
 </body>
 </html>

@@ -4,12 +4,17 @@
 :root{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff;--accent-soft:#e3efed;--gold:#a8741b}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff}}
 :root[data-theme="dark"],:root[data-theme="light"]{--bg:#f4f1ea;--surface:#ffffff;--ink:#10201f;--muted:#5d6d6b;--line:#e4ded2;--accent:#0b4a4d;--accent-ink:#fff}
-body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),transparent 60%),var(--bg)!important;background-attachment:fixed!important}
+body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),transparent 60%),var(--bg)!important}
 .kpi,.trip,.panel{border-color:transparent!important;border-radius:18px!important;box-shadow:0 1px 0 var(--line),0 6px 20px rgba(10,59,56,.07)}
 .btn{border-radius:12px}
 .btn.primary{background:linear-gradient(135deg,#0f7a70,#0a3b38);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(10,59,56,.22)}
 .tab[aria-current="true"]{color:var(--accent);border-bottom-color:var(--gold)}
-.top{background:color-mix(in srgb,var(--bg) 92%,transparent)!important;backdrop-filter:blur(8px)}
+.top{background:var(--bg)!important}
+body.has-rtcnav .top{position:static}
+body.has-rtcnav .brand{display:none}
+#view.anim{animation:rtcin .2s ease-out}
+@keyframes rtcin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#view.anim{animation:none}}
 .brand h1{color:var(--accent)}
 .kpis4{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media (min-width:760px){.kpis4{grid-template-columns:repeat(4,minmax(0,1fr))!important}}.morek{margin:-4px 0 14px}.morek>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:8px 2px;list-style:none}.morek>summary::before{content:"+ "}.morek[open]>summary::before{content:"− "}.morek .kpis{margin-top:6px}
 </style>
@@ -516,6 +521,7 @@ function render(){
   if(view==='ledger')view='today';
   renderTabs();
   const v=$('#view');
+  if(render.last!==view){v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim');render.last=view}
   v.innerHTML=((view==='today'||view==='car')?dueAlerts():'')+({today:vToday,bookings:vBookings,invoices:vInvoices,fleet:vFleet,ledger:vToday,reports:vReports,car:vCar}[view])();
 }
 
@@ -1003,5 +1009,5 @@ if(window.top!==window){
 Promise.resolve(init()).then(()=>{if(INV_ORDER)invFromOrder(INV_ORDER)});
 </script>
 
-<script src="/nav.js?v=6"></script>
+<script src="/nav.js?v=7"></script>
 </body></html>

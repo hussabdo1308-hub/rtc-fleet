@@ -4,60 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الشغل · رود تريب</title>
-<link rel="manifest" href="/manifest.webmanifest?v=3">
 <meta name="theme-color" content="#0a3b38">
-<style>
-:root{color-scheme:light}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{display:flex;flex-direction:column;background:#f4f1ea;color:#10201f;font:600 15px/1.2 Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
-#seg{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px;background:#f4f1ea;border-bottom:1px solid #e4ded2}
-#seg button{min-height:46px;border:0;border-radius:12px;background:#fff;color:#0a3b38;font:inherit;cursor:pointer;box-shadow:0 1px 0 #e4ded2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
-#seg button small{font-weight:500;font-size:11px;color:#5d6d6b}
-#seg button[aria-selected="true"]{background:linear-gradient(135deg,#0f7a70,#0a3b38);color:#fff}
-#seg button[aria-selected="true"] small{color:#cfe7e3}
-#flow{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 10px 6px;font-size:12px;font-weight:500;color:#5d6d6b}
-#flow b{color:#0a3b38}
-#frames{flex:1 1 auto;position:relative;min-height:0}
-#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#f4f1ea}
-#frames iframe[hidden]{display:none}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#5d6d6b;font-weight:600}
-</style>
+<style>body{margin:0;background:#f4f1ea;color:#5d6d6b;font:600 15px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}</style>
 </head>
 <body>
-<div id="seg" role="tablist" aria-label="الشغل">
-  <button role="tab" data-v="new" aria-selected="false">حجز واتساب<small>سجّل الحجز</small></button>
-  <button role="tab" data-v="ops" aria-selected="false">التشغيلات<small>وزّع على سواق</small></button>
-  <button role="tab" data-v="diary" aria-selected="false">يوميات النقل<small>الحسابات</small></button>
-</div>
-<div id="flow">الحجز بيمشي كده: <b>واتساب</b> ← <b>التشغيلات</b> ← <b>اليوميات</b> لما الرحلة تخلص</div>
-<div id="frames"><div class="load">بيفتح...</div></div>
+<p>بيفتح...</p>
 <script>
 {
-  const F = document.getElementById('frames');
-  const make = (id, src, title) => { const f = document.createElement('iframe'); f.id = id; f.title = title; f.src = src; f.hidden = true; F.appendChild(f); return f; };
-  let orders = null, diary = null;
-  function show(v) {
-    if (!['new', 'ops', 'diary'].includes(v)) v = 'ops';
-    document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'));
-    const ld = F.querySelector('.load'); if (ld) ld.remove();
-    if (v === 'diary') {
-      if (!diary) diary = make('fDiary', '/ops.html', 'يوميات النقل');
-      else { try { diary.contentWindow.__refreshAll && diary.contentWindow.__refreshAll(); } catch (e) {} }
-      diary.hidden = false; if (orders) orders.hidden = true;
-    } else {
-      if (!orders) orders = make('fOrders', '/orders.html#' + v, 'التشغيلات');
-      else { try { orders.contentWindow.location.hash = v; } catch (e) { orders.src = '/orders.html#' + v; } }
-      orders.hidden = false; if (diary) diary.hidden = true;
-    }
-    if (location.hash.slice(1) !== v) location.hash = v;
-  }
-  document.getElementById('seg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
-  addEventListener('hashchange', () => show(location.hash.slice(1)));
-  fetch('/api/me', { credentials: 'same-origin' }).then(r => { if (r.status === 401) location.href = '/'; }).catch(() => {});
-  show(location.hash.slice(1) || 'ops');
+  // The three parts open as normal pages (so scrolling on a phone is natural); a shared bar on top switches between them.
+  const go = { new: '/orders.html#new', ops: '/orders.html#ops', diary: '/ops.html' };
+  location.replace(go[location.hash.slice(1)] || go.ops);
 }
 </script>
-<script src="/nav.js?v=6"></script>
 </body>
 </html>
