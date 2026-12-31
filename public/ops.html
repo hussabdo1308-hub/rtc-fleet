@@ -107,7 +107,7 @@ body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),tra
 
 <title>يوميات النقل السياحي</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" media="print" onload="this.media=\'all\'">
 <style>
 /* Layout: sticky top bar with tabs, single centered column of cards, bottom-sheet forms. Road-sign teal on cool grey. */
 :root{
@@ -292,9 +292,9 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
   </datalist>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const TYPES={arrival:'استقبال مطار',departure:'توديع مطار',hotel:'انتقال فنادق',tour:'برنامج سياحي',other:'أخرى'};
 const STATUS={new:'جديدة',confirmed:'مؤكدة',ongoing:'في الطريق',done:'تمت',cancelled:'ملغية'};
@@ -999,5 +999,5 @@ if(window.top!==window){
 Promise.resolve(init()).then(()=>{if(INV_ORDER)invFromOrder(INV_ORDER)});
 </script>
 
-<script src="/nav.js?v=4"></script>
+<script src="/nav.js?v=5"></script>
 </body></html>

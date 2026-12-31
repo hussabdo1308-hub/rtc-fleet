@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>التشغيلات · رود تريب</title>
 <link rel="manifest" href="/manifest.webmanifest?v=3">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media=\'all\'">
 <link rel="stylesheet" href="/trips.css?v=3">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 .proto{position:sticky;top:0;z-index:5}
 .proto .home{color:#fff;text-decoration:none;font-weight:700}
@@ -267,6 +267,6 @@ setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 </script>
-<script src="/nav.js?v=4"></script>
+<script src="/nav.js?v=5"></script>
 </body>
 </html>

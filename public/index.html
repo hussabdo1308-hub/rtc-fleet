@@ -285,6 +285,7 @@ function switchTab(name) {
   fitFrames();
 }
 window.addEventListener('resize', fitFrames);
+window.addEventListener('hashchange', () => { if (!me) return; const w = location.hash.slice(1); if (['orders','bookings','customers','users','car'].includes(w) && (w !== 'users' && w !== 'car' || me.role === 'admin')) switchTab(w); });
 document.addEventListener('toggle', fitFrames, true);
 // On a phone the sections open as their own page (with a top bar to move between sections), so go straight there.
 const PAGE = { orders: '/orders.html', bookings: '/ops.html', customers: '/customers.html', car: '/ops.html?only=car' };
@@ -403,6 +404,6 @@ async function boot() {
 $('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
-<script src="/nav.js?v=4"></script>
+<script src="/nav.js?v=5"></script>
 </body>
 </html>

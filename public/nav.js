@@ -55,8 +55,7 @@
     a.addEventListener('click', function () {
       setOpen(false);
       // same page, other hash (e.g. /#users or /orders.html#new): make sure the page reacts
-      var u = new URL(a.href);
-      if (u.pathname === location.pathname && u.search === location.search && u.hash !== location.hash) setTimeout(function () { location.reload(); }, 30);
+      // same page, other section (#users, #new): the page switches by itself on hashchange, no reload
     });
   });
   bar.querySelector('.out').addEventListener('click', function () {
