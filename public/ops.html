@@ -23,7 +23,7 @@ body{background:radial-gradient(900px 420px at 100% -5%,rgba(15,122,112,.12),tra
 body.has-rtcnav .top{position:static}
 body.has-rtcnav .brand{display:none}
 #view.anim{animation:rtcin .2s ease-out}
-@keyframes rtcin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes rtcin{from{transform:translateY(4px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#view.anim{animation:none}}
 .brand h1{color:var(--accent)}
 .kpis4{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media (min-width:760px){.kpis4{grid-template-columns:repeat(4,minmax(0,1fr))!important}}.morek{margin:-4px 0 14px}.morek>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:8px 2px;list-style:none}.morek>summary::before{content:"+ "}.morek[open]>summary::before{content:"− "}.morek .kpis{margin-top:6px}
@@ -36,7 +36,11 @@ body.has-rtcnav .brand{display:none}
   const enc=encodeURIComponent;
   const rid=()=> (crypto.randomUUID ? crypto.randomUUID() : 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
   async function call(method,url,body){
-    const r=await fetch(url,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    // a request that hangs on a weak mobile network is stopped after 20 s, so the next try can run
+    const ctl=typeof AbortController==='function'?new AbortController():null, tm=ctl?setTimeout(()=>ctl.abort(),20000):0;
+    let r;
+    try{ r=await fetch(url,{method,credentials:'same-origin',signal:ctl?ctl.signal:undefined,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined}); }
+    finally{ clearTimeout(tm); }
     if(r.status===401){
       if(window.top===window){ location.href='/'; }
       else { const s=document.getElementById('sync'); if(s) s.textContent='سجل دخول من الصفحة الرئيسية'; }
@@ -63,8 +67,9 @@ body.has-rtcnav .brand{display:none}
       const rows=await call('GET','/api/rec/'+col);
       const j=JSON.stringify(rows);
       if(j===lastJ[col]) return;
+      const first=!(col in lastJ);
       lastJ[col]=j; cache[col]=rows;
-      if(busy()){ pend[col]=true; return; }
+      if(busy() && !first){ pend[col]=true; return; }
       emit(col);
     }
     catch(e){ (subs[col]||[]).forEach(s=>{ if(s.err) s.err(e); }); }
@@ -92,7 +97,7 @@ body.has-rtcnav .brand{display:none}
         doc(id){ return docRef(col, id||rid()); },
         onSnapshot(cb,err){
           const s={cb,err}; (subs[col]=subs[col]||[]).push(s);
-          if(!timers[col]) timers[col]=setInterval(()=>refresh(col),6000);
+          if(!timers[col]) timers[col]=setInterval(()=>refresh(col),12000);
           refresh(col);
           return ()=>{ subs[col]=(subs[col]||[]).filter(x=>x!==s); };
         }
@@ -224,7 +229,7 @@ th{color:var(--muted);font-size:.8rem;font-weight:600;border-top:0}
 .ro .w{display:none!important}
 .link{color:var(--accent);font-weight:600;text-decoration:none}
 @media (max-width:520px){.grid{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px)}}}
 .sheet.wide{max-width:900px}
 .pwrap{overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
 .lrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}

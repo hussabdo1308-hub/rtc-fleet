@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+// Shows any page error on screen (so a phone screenshot tells us what broke). Small, closes with a tap.
+(function(){var shown={};function show(m){try{m=String(m||'').slice(0,240);if(shown[m])return;shown[m]=1;var d=document.getElementById('rtc-err');if(!d){d=document.createElement('div');d.id='rtc-err';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:3000;background:#fff4f4;color:#8a1111;border:1px solid #e3a0a0;border-radius:12px;padding:10px 12px;font:600 13px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 8px 24px rgba(0,0,0,.15)';d.onclick=function(){d.remove()};(document.body||document.documentElement).appendChild(d);d.innerHTML='<b>حصلت مشكلة في الصفحة، صوّرها وابعتها:</b>'}var p=document.createElement('div');p.dir='ltr';p.style.cssText='font:12px/1.4 ui-monospace,monospace;margin-top:4px;word-break:break-word';p.textContent=m+' · '+(navigator.userAgent.match(/OS [\d_]+|Chrome\/\d+|Version\/[\d.]+/g)||[]).join(' ');d.appendChild(p)}catch(e){}}
+window.__rtcErr=show;window.addEventListener('error',function(e){show((e.message||'error')+(e.lineno?' @'+e.lineno+':'+e.colno:'')+(e.filename?' '+String(e.filename).split('/').pop():''))});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&r.message==='login')return;show('promise: '+(r&&(r.message||r)))})})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RTC Fleet · Road Trip</title>

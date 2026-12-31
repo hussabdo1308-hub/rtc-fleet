@@ -1,12 +1,18 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+// Shows any page error on screen (so a phone screenshot tells us what broke). Small, closes with a tap.
+(function(){var shown={};function show(m){try{m=String(m||'').slice(0,240);if(shown[m])return;shown[m]=1;var d=document.getElementById('rtc-err');if(!d){d=document.createElement('div');d.id='rtc-err';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:3000;background:#fff4f4;color:#8a1111;border:1px solid #e3a0a0;border-radius:12px;padding:10px 12px;font:600 13px/1.5 system-ui,sans-serif;direction:rtl;box-shadow:0 8px 24px rgba(0,0,0,.15)';d.onclick=function(){d.remove()};(document.body||document.documentElement).appendChild(d);d.innerHTML='<b>حصلت مشكلة في الصفحة، صوّرها وابعتها:</b>'}var p=document.createElement('div');p.dir='ltr';p.style.cssText='font:12px/1.4 ui-monospace,monospace;margin-top:4px;word-break:break-word';p.textContent=m+' · '+(navigator.userAgent.match(/OS [\d_]+|Chrome\/\d+|Version\/[\d.]+/g)||[]).join(' ');d.appendChild(p)}catch(e){}}
+window.__rtcErr=show;window.addEventListener('error',function(e){show((e.message||'error')+(e.lineno?' @'+e.lineno+':'+e.colno:'')+(e.filename?' '+String(e.filename).split('/').pop():''))});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&r.message==='login')return;show('promise: '+(r&&(r.message||r)))})})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>العملا · رود تريب</title>
 <link rel="manifest" href="/manifest.webmanifest?v=3">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media=\'all\'">
-<link rel="stylesheet" href="/trips.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/trips.css?v=4">
 <style id="rtc-light">:root,:root[data-theme=dark]{color-scheme:light!important}</style>
 <style>
 .cwrap{max-width:1240px;margin:0 auto;padding:16px 16px 60px}
@@ -48,7 +54,8 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
-{
+// Wrapped in a function (not a bare block): older iPhone Safari loses the page's helpers inside functions declared in a block.
+(function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
@@ -119,7 +126,7 @@ function renderDet(){
 $('q').addEventListener('input',render);
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;render();if(!matchMedia('(min-width:900px)').matches)$('det').scrollIntoView({behavior:'smooth',block:'start'})});
 load();
-}
+})();
 </script>
 <script src="/nav.js?v=13"></script>
 </body>

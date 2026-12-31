@@ -12,7 +12,7 @@ window.__rtcErr=show;window.addEventListener('error',function(e){show((e.message
 <title>الحركة دلوقتي · رود تريب</title>
 <link rel="manifest" href="/manifest.webmanifest?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/trips.css?v=3">
+<link rel="stylesheet" href="/trips.css?v=4">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 .proto{position:sticky;top:0;z-index:5}
@@ -25,7 +25,7 @@ main.wrap{animation:rtcin .2s ease-out}
 .xbar>summary::-webkit-details-marker{display:none}
 .xbar>summary::before{content:"↓";font-size:18px}
 .xbar .xin{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:0 0 14px}
-@keyframes rtcin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes rtcin{from{transform:translateY(4px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){main.wrap{animation:none}}
 .proto .home{color:#fff;text-decoration:none;font-weight:700}
 .sync{font-size:13px;opacity:.85}
@@ -98,7 +98,8 @@ main.wrap{animation:rtcin .2s ease-out}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-{
+// Wrapped in a function (not a bare block): older iPhone Safari loses the page's helpers inside functions declared in a block.
+(function(){
 const ST=['مستني سواق','متوزعة على سواق','الرحلة شغالة','خلصت'];
 const DS=['لسه مبدأتش','في الطريق للاستلام','وصلت مكان الاستلام','العميل معايا','وصّلت العميل'];
 const OFFICE='+20 11 16254444';
@@ -300,7 +301,7 @@ addEventListener('hashchange',()=>route());
 restoreCache();fillFromCust();try{route()}catch(e){$('v-ops').hidden=false;window.__rtcErr&&__rtcErr('route: '+(e&&e.message)+' '+(e&&e.stack||'').split('\n')[1])}load();list('trips').then(t=>{S.trips=t;custIndex()}).catch(()=>{});
 setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
-}
+})();
 </script>
 <script src="/nav.js?v=13"></script>
 </body>
