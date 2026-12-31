@@ -761,3 +761,18 @@ setTimeout(async () => {
     for (const r of subs) if (r.data && r.data.sub && !r.data.dead && !r.data.last) await notify('إشعار تجربة', 'لو الرسالة دي وصلتك، يبقى إشعارات RTC Fleet شغالة على الموبايل ده.', '/', r.id);
   } catch (e) { console.error('startup push test failed', e); }
 }, 8000);
+
+// Once (Hussein's yes on Dec 31): the GS4 Max is an SUV, not a sedan. Only the type changes; a flag keeps it from running again.
+setTimeout(async () => {
+  try {
+    const cfg = await sb('GET', 'app_records', { query: '?col=eq.pushcfg&id=eq.migrations&select=data' });
+    const c = (cfg[0] && cfg[0].data) || {};
+    if (c.gacTypeSet) return;
+    const gac = await gacVehicleId();
+    if (!gac) return;
+    const v = await sb('GET', 'app_records', { query: `?col=eq.vehicles&id=eq.${encodeURIComponent(gac)}&select=data&limit=1` });
+    const d = v[0] && v[0].data;
+    if (d && (!d.type || d.type === 'سيدان')) await sb('POST', 'app_records', { body: { col: 'vehicles', id: gac, data: { ...d, type: 'SUV' }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    await sb('POST', 'app_records', { body: { col: 'pushcfg', id: 'migrations', data: { ...c, gacTypeSet: true }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  } catch (e) { console.error('gac type set failed', e); }
+}, 10000);
