@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>التشغيلات · رود تريب</title>
+<title>التشغيلات · الحركة · رود تريب</title>
 <link rel="manifest" href="/manifest.webmanifest?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media=\'all\'">
 <link rel="stylesheet" href="/trips.css?v=3">
@@ -176,7 +176,7 @@ function renderOps(){
  $('totals').innerHTML=`<div class="card" style="padding:10px 14px"><span class="mute" style="font-size:13px">رحلات GAC اللي خلصت الشهر ده</span><b style="display:block;font-size:22px">${sum(g)} جنيه · ${g.length} رحلة</b></div><div class="card" style="padding:10px 14px"><span class="mute" style="font-size:13px">رحلات العربيات التانية اللي خلصت الشهر ده</span><b style="display:block;font-size:22px">${sum(o)} جنيه · ${o.length} رحلة</b></div>`;
  $('stats').innerHTML=c.map((n,i)=>`<button class="stat s${i} ${S.f===i?'on':''}" data-f="${i}"><b>${n}</b>${ST[i]}</button>`).join('');
  const L=S.b.filter(x=>S.f<0||x.st===S.f).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- $('list').innerHTML=L.length?L.map(b=>`<button class="row ${b.id===S.sel?'sel':''}" data-id="${esc(b.id)}"><div class="time">${esc(b.time)}<small>${b.date===t0()?'النهارده':b.date===t1()?'بكره':dmy(b.date)}</small></div><div><b>${esc(b.from)} ← ${esc(b.to)}</b><div class="src">${esc(b.name)} · ${esc(b.car)} · من ${esc(b.src)}${b.drv?' · '+esc(b.drv):''}</div></div><span class="pill p${b.st}">${ST[b.st]}</span></button>`).join(''):`<div class="card empty mute">${S.b.length?'مفيش رحلات هنا':'لسه مفيش حجوزات. سجّل أول حجز من "إدخال حجز واتساب".'}</div>`;
+ $('list').innerHTML=L.length?L.map(b=>`<button class="row ${b.id===S.sel?'sel':''}" data-id="${esc(b.id)}"><div class="time">${esc(b.time)}<small>${b.date===t0()?'النهارده':b.date===t1()?'بكره':dmy(b.date)}</small></div><div><b>${esc(b.from)} ← ${esc(b.to)}</b><div class="src">${esc(b.name)} · ${esc(b.car)} · من ${esc(b.src)}${b.drv?' · '+esc(b.drv):''}</div></div><span class="pill p${b.st}">${ST[b.st]}</span></button>`).join(''):`<div class="card empty mute">${S.b.length?'مفيش رحلات هنا':'لسه مفيش تشغيلات. سجّل الحجز من "الحجوزات والحسابات" واختار "ابعته للوحة التشغيلات".'}</div>`;
  renderDetail();
 }
 function renderDetail(){
@@ -266,7 +266,8 @@ function fillFromCust(){
 function prefillNew(){try{const j=sessionStorage.getItem('rtcNewFor');if(!j)return;sessionStorage.removeItem('rtcNewFor');const c=JSON.parse(j);if(c.name)$('n-name').value=c.name;if(c.phone)$('n-phone').value=c.phone}catch(e){}}
 
 function route(keep){
- const h=location.hash.slice(1)||'ops';const v=h==='new'&&S.canWrite?'new':'ops';
+ const h=location.hash.slice(1)||'ops';
+ if(h==='new'&&window.top===window){location.replace('/ops.html?new=1');return}const v=h==='new'&&S.canWrite?'new':'ops';
  ['ops','new'].forEach(x=>$('v-'+x).hidden=x!==v);
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
  if(v==='ops')renderOps();
@@ -281,6 +282,6 @@ setInterval(()=>{if(!document.hidden)load(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 </script>
-<script src="/nav.js?v=7"></script>
+<script src="/nav.js?v=8"></script>
 </body>
 </html>

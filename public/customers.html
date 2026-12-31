@@ -88,7 +88,7 @@ async function load(){
     C.sort((a,b)=>b.due-a.due||String(b.last).localeCompare(String(a.last)));
     $('sync').textContent=C.length+' عميل';
     const owe=C.filter(c=>c.due>0);
-    $('kp').innerHTML=`<div class="card"><span>العملا</span><b>${C.length}</b></div><div class="card"><span>عليهم فلوس</span><b>${owe.length}</b></div><div class="card"><span>إجمالي المتبقي</span><b>${fmt(owe.reduce((s,c)=>s+c.due,0))}</b></div>`;
+    $('kp').innerHTML=`<div class="card"><span>العملا</span><b>${C.length}</b></div><div class="card"><span>عملاء عليهم مستحقات</span><b>${owe.length}</b></div><div class="card"><span>إجمالي المستحقات</span><b>${fmt(owe.reduce((s,c)=>s+c.due,0))}</b></div>`;
     if(!sel&&C.length&&matchMedia('(min-width:900px)').matches)sel=C[0].key;
     render();
   }catch(e){if(e.message!=='login')$('sync').textContent='مش قادر يوصل للسيرفر'}
@@ -96,7 +96,7 @@ async function load(){
 function render(){
   const q=$('q').value.trim().toLowerCase();
   const L=C.filter(c=>!q||(c.name+' '+c.phone).toLowerCase().includes(q));
-  $('list').innerHTML=L.length?L.slice(0,300).map(c=>`<button class="ci ${c.key===sel?'sel':''}" data-k="${esc(c.key)}"><span class="av">${esc((c.name||'؟').trim().charAt(0))}</span><span class="g"><b>${esc(c.name||'من غير اسم')}</b><small dir="ltr">${esc(c.phone)}</small> <small>· ${c.items.length} حجز</small></span>${c.due>0?`<span class="due">${fmt(c.due)}</span>`:'<span class="ok">مفيش فلوس</span>'}</button>`).join(''):'<div class="empty">مفيش عملا مطابقين</div>';
+  $('list').innerHTML=L.length?L.slice(0,300).map(c=>`<button class="ci ${c.key===sel?'sel':''}" data-k="${esc(c.key)}"><span class="av">${esc((c.name||'؟').trim().charAt(0))}</span><span class="g"><b>${esc(c.name||'من غير اسم')}</b><small dir="ltr">${esc(c.phone)}</small> <small>· ${c.items.length} حجز</small></span>${c.due>0?`<span class="due">${fmt(c.due)}</span>`:'<span class="ok">مفيش مستحقات</span>'}</button>`).join(''):'<div class="empty">مفيش عملا مطابقين</div>';
   renderDet();
 }
 function renderDet(){
@@ -105,7 +105,7 @@ function renderDet(){
   const s=c.saved||{};
   const items=c.items.slice().sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
   D.innerHTML=`<h2>${esc(c.name||'من غير اسم')}</h2><p class="sub"><span dir="ltr">${esc(c.phone)}</span>${s.nationality?' · '+esc(s.nationality):''}${s.source?' · '+esc(s.source):''}</p>
-  <div class="kp"><div class="card"><span>حجوزات</span><b>${c.items.length}</b></div><div class="card"><span>اتحصّل</span><b>${fmt(c.paid)}</b></div><div class="card"><span>متبقي عليه</span><b style="color:${c.due>0?'var(--red)':'inherit'}">${fmt(c.due)}</b></div></div>
+  <div class="kp"><div class="card"><span>حجوزات</span><b>${c.items.length}</b></div><div class="card"><span>اتحصّل</span><b>${fmt(c.paid)}</b></div><div class="card"><span>المستحق عليه</span><b style="color:${c.due>0?'var(--red)':'inherit'}">${fmt(c.due)}</b></div></div>
   <div class="acts">${c.phone?`<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}">كلّمه واتساب</a>`:''}${canWrite?`<a class="btn b-teal" href="/orders.html#new" data-new="1">+ حجز جديد ليه</a>`:''}</div>
   <h3>الحجوزات</h3><div class="hist">${items.length?items.map(i=>`<div class="hr"><div><b>${esc(i.from||'-')} ← ${esc(i.to||'-')}</b><small>${dmy(i.date)} ${esc(i.time||'')} · ${i.kind}${i.off?' · اتلغت':''}${i.src&&i.kind==='تشغيلة'?' · '+esc(i.src):''}</small></div><span class="am">${i.price?fmt(i.price):''}${i.paid!==null&&i.price>i.paid&&!i.off?`<small style="color:var(--red)">باقي ${fmt(i.price-i.paid)}</small>`:''}</span></div>`).join(''):'<div class="empty">مفيش حجوزات</div>'}</div>
   <h3>الفواتير</h3><div class="hist">${c.invoices.length?c.invoices.map(i=>`<div class="hr"><div><b dir="ltr">${esc(i.no)}</b><small>${dmy(i.date)} · ${esc(i.status||'')}</small></div><span class="am">${fmt(num(i.total))} ${esc(i.currency||'EGP')}</span></div>`).join(''):'<div class="empty">مفيش فواتير</div>'}</div>
@@ -121,6 +121,6 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!
 load();
 }
 </script>
-<script src="/nav.js?v=7"></script>
+<script src="/nav.js?v=8"></script>
 </body>
 </html>

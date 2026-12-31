@@ -153,16 +153,15 @@
 
   <div class="tabs">
     <button class="ghost" data-tab="orders">التشغيلات</button>
-    <button class="ghost" data-tab="bookings">الحجوزات</button>
+    <button class="ghost" data-tab="bookings">الحركة</button>
     <button class="ghost" data-tab="customers">العملا</button>
     <button class="ghost adminOnly hidden" data-tab="users">المستخدمين</button>
     <button class="ghost adminOnly hidden" data-tab="car">GS4 Max</button>
   </div>
 
   <div id="homeGrid" class="mobile-only">
-    <a class="main" href="/orders.html#ops"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3"/><path d="M6 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span><span>التشغيلات<small>الحجوزات الجديدة واختيار السواق والعربية</small></span></a>
-    <a href="/orders.html#new"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>حجز واتساب جديد<small>سجّل حجز جه على الواتساب</small></span></a>
-    <a href="/ops.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><span>يوميات النقل<small>الحجوزات والحسابات</small></span></a>
+    <a class="main" href="/ops.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3"/><path d="M6 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span><span>الحركة<small>الحجوزات والتشغيلات والحسابات في مكان واحد</small></span></a>
+    <a href="/ops.html?new=1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>حجز جديد<small>واتساب أو شركة أو أي مصدر</small></span></a>
     <a href="/customers.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span>العملا<small>كل عميل وحجوزاته واللي عليه</small></span></a>
     <a class="adminOnly hidden" href="/ops.html?only=car"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span>GS4 Max<small>حسابات عربية GAC</small></span></a>
     <button type="button" class="adminOnly hidden" data-tab="users"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.4 3.5 5.5"/></svg></span><span>المستخدمين<small>إضافة موظف ورقم سري جديد</small></span></button>
@@ -404,6 +403,6 @@ async function boot() {
 $('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
-<script src="/nav.js?v=7"></script>
+<script src="/nav.js?v=8"></script>
 </body>
 </html>

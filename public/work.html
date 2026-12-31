@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الشغل · رود تريب</title>
+<title>الحركة · رود تريب</title>
 <meta name="theme-color" content="#0a3b38">
 <style>body{margin:0;background:#f4f1ea;color:#5d6d6b;font:600 15px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}</style>
 </head>
@@ -12,7 +12,7 @@
 <script>
 {
   // The three parts open as normal pages (so scrolling on a phone is natural); a shared bar on top switches between them.
-  const go = { new: '/orders.html#new', ops: '/orders.html#ops', diary: '/ops.html' };
+  const go = { new: '/ops.html?new=1', ops: '/orders.html#ops', diary: '/ops.html' };
   location.replace(go[location.hash.slice(1)] || go.ops);
 }
 </script>
