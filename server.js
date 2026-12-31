@@ -520,7 +520,10 @@ const server = http.createServer(async (req, res) => {
     if (STATIC[ext] && !url.pathname.includes('..')) {
       try {
         const file = await readFile(path.join(here, 'public', url.pathname));
-        res.writeHead(200, { 'Content-Type': STATIC[ext], 'Cache-Control': 'public, max-age=3600' });
+        // Versioned files (?v=...) can be kept for a long time; anything else is checked again every time,
+        // so a phone never keeps an old logo, colours or menu.
+        const cc = /(^|[?&])v=/.test(url.search) ? 'public, max-age=31536000, immutable' : 'no-cache';
+        res.writeHead(200, { 'Content-Type': STATIC[ext], 'Cache-Control': cc });
         return res.end(file);
       } catch {
         res.writeHead(404);
@@ -529,7 +532,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/ops.html') {
       const html = await readFile(path.join(here, 'public', 'ops.html'));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);
     }
     res.writeHead(404);
