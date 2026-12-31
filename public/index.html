@@ -160,9 +160,9 @@
   </div>
 
   <div id="homeGrid" class="mobile-only">
-    <a class="main" href="/orders.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3"/><path d="M6 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span><span>التشغيلات<small>الحجوزات الجديدة واختيار السواق والعربية</small></span></a>
-    <a href="/orders.html#new"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>حجز واتساب جديد<small>سجّل حجز جه على الواتساب</small></span></a>
-    <a href="/ops.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><span>يوميات النقل<small>الحجوزات والحسابات</small></span></a>
+    <a class="main" href="/work.html#ops"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3"/><path d="M6 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span><span>التشغيلات<small>الحجوزات الجديدة واختيار السواق والعربية</small></span></a>
+    <a href="/work.html#new"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>حجز واتساب جديد<small>سجّل حجز جه على الواتساب</small></span></a>
+    <a href="/work.html#diary"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><span>يوميات النقل<small>الحجوزات والحسابات</small></span></a>
     <a href="/customers.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span>العملا<small>كل عميل وحجوزاته واللي عليه</small></span></a>
     <a class="adminOnly hidden" href="/ops.html?only=car"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span>GS4 Max<small>حسابات عربية GAC</small></span></a>
     <button type="button" class="adminOnly hidden" data-tab="users"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.4 3.5 5.5"/></svg></span><span>المستخدمين<small>إضافة موظف ورقم سري جديد</small></span></button>
@@ -288,7 +288,7 @@ window.addEventListener('resize', fitFrames);
 window.addEventListener('hashchange', () => { if (!me) return; const w = location.hash.slice(1); if (['orders','bookings','customers','users','car'].includes(w) && (w !== 'users' && w !== 'car' || me.role === 'admin')) switchTab(w); });
 document.addEventListener('toggle', fitFrames, true);
 // On a phone the sections open as their own page (with a top bar to move between sections), so go straight there.
-const PAGE = { orders: '/orders.html', bookings: '/ops.html', customers: '/customers.html', car: '/ops.html?only=car' };
+const PAGE = { orders: '/work.html#ops', bookings: '/work.html#diary', customers: '/customers.html', car: '/ops.html?only=car' };
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   const t = b.dataset.tab;
   if (PAGE[t] && matchMedia('(max-width:700px)').matches) { location.href = PAGE[t]; return; }
@@ -404,6 +404,6 @@ async function boot() {
 $('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
-<script src="/nav.js?v=5"></script>
+<script src="/nav.js?v=6"></script>
 </body>
 </html>

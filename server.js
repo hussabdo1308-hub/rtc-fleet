@@ -509,7 +509,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);
     }
-    if (url.pathname === '/orders.html' || url.pathname === '/customers.html' || url.pathname.startsWith('/trip/')) {
+    if (url.pathname === '/orders.html' || url.pathname === '/customers.html' || url.pathname === '/work.html' || url.pathname.startsWith('/trip/')) {
       const file = url.pathname.startsWith('/trip/') ? 'trip.html' : url.pathname.slice(1);
       const html = await readFile(path.join(here, 'public', file));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

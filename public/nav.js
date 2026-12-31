@@ -7,9 +7,9 @@
   var path = location.pathname, q = location.search, h = location.hash;
   var items = [
     { href: '/', label: 'الرئيسية', ic: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', on: path === '/' && h !== '#users' },
-    { href: '/orders.html', label: 'التشغيلات', ic: '<rect x="3" y="7" width="18" height="10" rx="3"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>', on: path === '/orders.html' && h !== '#new' },
-    { href: '/orders.html#new', label: 'حجز واتساب جديد', ic: '<path d="M12 5v14M5 12h14"/>', on: path === '/orders.html' && h === '#new' },
-    { href: '/ops.html', label: 'يوميات النقل والحجوزات', ic: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', on: path === '/ops.html' && q.indexOf('only=car') < 0 },
+    { href: '/work.html#new', label: 'حجز واتساب جديد', ic: '<path d="M12 5v14M5 12h14"/>', on: (path === '/work.html' && h === '#new') || (path === '/orders.html' && h === '#new') },
+    { href: '/work.html#ops', label: 'التشغيلات', ic: '<rect x="3" y="7" width="18" height="10" rx="3"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>', on: (path === '/work.html' && (h === '#ops' || !h)) || (path === '/orders.html' && h !== '#new') },
+    { href: '/work.html#diary', label: 'يوميات النقل والحجوزات', ic: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', on: (path === '/work.html' && h === '#diary') || (path === '/ops.html' && q.indexOf('only=car') < 0) },
     { href: '/customers.html', label: 'العملا', ic: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', on: path === '/customers.html' },
     { href: '/ops.html?only=car', label: 'GS4 Max (GAC)', ic: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', on: path === '/ops.html' && q.indexOf('only=car') >= 0, admin: true },
     { href: '/#users', label: 'المستخدمين', ic: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/>', on: path === '/' && h === '#users', admin: true }
@@ -66,6 +66,7 @@
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
     if (m && m.role === 'admin') for (var j = 0; j < adm.length; j++) adm[j].classList.remove('hid');
   }).catch(function () {});
+  addEventListener('hashchange', function () { if (location.pathname !== '/work.html') return; var hh = location.hash; var map = { '#new': 0, '#ops': 1, '#diary': 2 }; var idx = map[hh]; if (idx === undefined) return; var as = bar.querySelectorAll('.menu a'); for (var z = 0; z < as.length; z++) { as[z].classList.toggle('on', z === idx + 1); } var lab = bar.querySelector('.mb .t span'); if (lab) lab.textContent = items[idx + 1].label; });
   function put() {
     var home = document.getElementById('home'); if (home) home.style.display = 'none';
     var slot = document.getElementById('rtcnavslot');
