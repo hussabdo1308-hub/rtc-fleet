@@ -58,7 +58,7 @@
   var workTab = path === '/orders.html' ? 'ops' : (path === '/ops.html' && q.indexOf('only=car') < 0 ? 'diary' : '');
   if (workTab) {
     var sg = '<div id="rtcseg" role="tablist" aria-label="الحركة">';
-    [['diary', '/ops.html', 'الحجوزات والحسابات'], ['ops', '/orders.html#ops', 'التشغيلات والسواقين']].forEach(function (t) {
+    [['diary', '/ops.html', 'الحجوزات والحسابات'], ['ops', '/orders.html#ops', 'الحركة دلوقتي']].forEach(function (t) {
       sg += '<a role="tab" href="' + t[1] + '" data-w="' + t[0] + '"' + (t[0] === workTab ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + t[2] + '</a>';
     });
     bar.insertAdjacentHTML('beforeend', sg + '</div>');
