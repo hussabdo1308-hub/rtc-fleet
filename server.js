@@ -236,6 +236,15 @@ async function recordGacRun(orderId, d) {
 // A finished operation that is NOT on the GAC car goes into the transport diary (يوميات النقل) as a done trip,
 // so it is not typed in twice. GAC trips stay in GAC only, to keep the two totals apart. Never overwrites.
 async function recordDiaryTrip(orderId, d) {
+  // Booked from the diary and sent to the board: that diary booking already exists, so only mark it done.
+  if (d.tripId) {
+    const rows = await sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(d.tripId)}&select=id,data&limit=1` });
+    if (!rows.length) return false;
+    const t = rows[0].data || {};
+    const upd = { ...t, status: 'done', driverId: t.driverId || d.driverId || '', vehicleId: t.vehicleId || d.vehicleId || '', orderId, updatedAt: Date.now() };
+    await sb('POST', 'app_records', { body: { col: 'trips', id: d.tripId, data: upd, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    return true;
+  }
   const gac = await gacVehicleId();
   if (gac && d.vehicleId === gac) return false;
   const id = `ord-${orderId}`;
