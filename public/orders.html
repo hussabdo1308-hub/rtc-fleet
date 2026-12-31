@@ -123,12 +123,13 @@ async function call(method,url,body){
   try{
     const r=await fetch(url,{method,credentials:'same-origin',signal:ctl.signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
     if(r.status===401){if(window.top===window)location.href='/';else $('sync').textContent='سجل دخول من الصفحة الرئيسية';throw new Error('login')}
-    const j=await r.json().catch(()=>({}));
+    // a cut-off or non-JSON answer (weak signal, server waking up) is a network problem, not data
+    const txt=await r.text();let j;try{j=txt?JSON.parse(txt):{}}catch(e){throw Object.assign(new Error('net'),{name:'NetError',status:r.ok?0:r.status})}
     if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:r.status});
     return j;
   }finally{clearTimeout(tm)}
 }
-const list=async col=>(await call('GET','/api/rec/'+col)).map(r=>({id:r.id,...r.data}));
+const list=async col=>{const j=await call('GET','/api/rec/'+col);if(!Array.isArray(j))throw Object.assign(new Error('net'),{name:'NetError'});return j.map(r=>({id:r.id,...r.data}))};
 async function put(b){const {id,...data}=b;data.updatedAt=Date.now();await call('PUT','/api/rec/orders/'+encodeURIComponent(id),{data})}
 const find=id=>S.b.find(x=>x.id===id);
 // Last loaded board, kept only in this app window (cleared on sign-out), so coming back shows it at once while fresh data loads.
@@ -152,11 +153,11 @@ async function load(quiet){
     renderGacBox();custIndex();
     const want=new URLSearchParams(location.search).get('sel');if(want&&b.some(x=>x.id===want)&&!S.selFromUrl){S.sel=want;S.selFromUrl=1;S.f=-1}
     if(!S.sel&&b.length)S.sel=b.slice().sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0].id;
-    $('sync').textContent='محدّث '+hm();saveCache();
+    $('sync').textContent='محدّث '+hm();saveCache();$('today').textContent='النهارده '+dayName(t0());
     const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
     if(!quiet)route(true);
     else if(!typing&&!$('v-ops').hidden&&!($('routebox')&&$('routebox').innerHTML))renderOps();
-  }catch(e){if(e.message!=='login'){$('sync').textContent='مش قادر يوصل للسيرفر، هيحاول تاني';$('today').textContent='مش قادر يوصل للسيرفر دلوقتي، هيحاول تاني لوحده ('+(e.status||e.name||e.message||'')+')';if(!e.status&&e.name!=='AbortError'&&!/fetch|network|load/i.test(e.message||''))window.__rtcErr&&__rtcErr('load: '+e.message)}}
+  }catch(e){if(e.message!=='login'){$('sync').textContent='مش قادر يوصل للسيرفر، هيحاول تاني';$('today').textContent=e.name==='NetError'||e.name==='AbortError'||e.name==='TypeError'&&/fetch|network|load/i.test(e.message||'')?'الاتصال ضعيف دلوقتي، بيحاول تاني لوحده. اللي ظاهر هو آخر بيانات اتحمّلت.':'مش قادر يوصل للسيرفر دلوقتي، هيحاول تاني لوحده ('+(e.status||e.name||e.message||'')+')';clearTimeout(load.rt);load.rt=setTimeout(()=>load(true),5000);if(!e.status&&e.name!=='AbortError'&&e.name!=='NetError'&&!/fetch|network|load/i.test(e.message||''))window.__rtcErr&&__rtcErr('load: '+e.message)}}
 }
 
 /* ---------- Route report from the driver's phone location ---------- */

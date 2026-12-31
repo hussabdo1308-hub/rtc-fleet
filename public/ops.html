@@ -46,7 +46,8 @@ body.has-rtcnav .brand{display:none}
       else { const s=document.getElementById('sync'); if(s) s.textContent='سجل دخول من الصفحة الرئيسية'; }
       throw Object.assign(new Error('login'),{code:'unauthenticated'});
     }
-    const j=await r.json().catch(()=>({}));
+    const txt=await r.text(); let j;
+    try{ j=txt?JSON.parse(txt):{}; }catch(e){ throw Object.assign(new Error('net'),{code:'unavailable',name:'NetError'}); }
     if(!r.ok){ const e=new Error(j.error||'error'); e.code=r.status===403?'permission-denied':'error'; throw e; }
     return j;
   }
@@ -65,6 +66,7 @@ body.has-rtcnav .brand{display:none}
     inflight[col]=true;
     try{
       const rows=await call('GET','/api/rec/'+col);
+      if(!Array.isArray(rows)) throw Object.assign(new Error('net'),{code:'unavailable',name:'NetError'});
       const j=JSON.stringify(rows);
       if(j===lastJ[col]) return;
       const first=!(col in lastJ);
