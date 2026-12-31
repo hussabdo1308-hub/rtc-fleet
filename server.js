@@ -241,7 +241,10 @@ async function recordDiaryTrip(orderId, d) {
     const rows = await sb('GET', 'app_records', { query: `?col=eq.trips&id=eq.${encodeURIComponent(d.tripId)}&select=id,data&limit=1` });
     if (!rows.length) return false;
     const t = rows[0].data || {};
+    const gacId = await gacVehicleId();
     const upd = { ...t, status: 'done', driverId: t.driverId || d.driverId || '', vehicleId: t.vehicleId || d.vehicleId || '', orderId, updatedAt: Date.now() };
+    // On the GAC car the money is counted in GAC (as a GAC run), so the diary keeps the booking but leaves it out of its totals.
+    if (gacId && d.vehicleId === gacId) upd.gacCounted = true;
     await sb('POST', 'app_records', { body: { col: 'trips', id: d.tripId, data: upd, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
     return true;
   }

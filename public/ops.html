@@ -384,7 +384,7 @@ const costOf=id=>state.costs.find(c=>c.id===id)||{};
 const tripCost=t=>{const c=costOf(t.id);return num(c.vehicleCost)+num(c.driverFee)+num(c.cardsCost)+num(c.otherCost)};
 const tripProfit=t=>num(t.price)-tripCost(t);
 function calc(trips,ledger){
-  const act=trips.filter(t=>t.status!=='cancelled');
+  const act=trips.filter(t=>t.status!=='cancelled'&&!t.gacCounted);
   const sum=k=>act.reduce((s,t)=>s+num(costOf(t.id)[k]),0);
   const price=act.reduce((s,t)=>s+num(t.price),0),paid=act.reduce((s,t)=>s+num(t.paid),0);
   const vehicle=sum('vehicleCost'),fees=sum('driverFee'),cards=sum('cardsCost'),other=sum('otherCost'),costs=vehicle+fees+cards+other;
@@ -417,7 +417,7 @@ function renderTabs(){
   $('#tabs').innerHTML=TABS.filter(([k])=>isAdmin||!ADMIN_TABS.includes(k)).map(([k,l])=>`<button class="tab" data-act="tab" data-v="${k}" aria-current="${view===k}">${l}</button>`).join('');
 }
 function tripCard(t){
-  const srcChip=t.source?`<span class="chip">${esc(t.source)}</span>`:'';
+  const srcChip=(t.source?`<span class="chip">${esc(t.source)}</span>`:'')+(t.gacCounted?'<span class="chip">محسوبة في GAC</span>':'');
   const dOpts='<option value="">السواق: مش محدد</option>'+state.drivers.filter(d=>d.active!==false||d.id===t.driverId).map(d=>`<option value="${d.id}" ${d.id===t.driverId?'selected':''}>${esc(d.name)}</option>`).join('');
   const vOpts='<option value="">العربية: مش محددة</option>'+state.vehicles.filter(v=>v.active!==false||v.id===t.vehicleId).map(v=>`<option value="${v.id}" ${v.id===t.vehicleId?'selected':''}>${esc(v.name)}${v.plate?' - '+esc(v.plate):''}</option>`).join('');
   const price=num(t.price),paid=num(t.paid),due=price-paid;
@@ -997,6 +997,7 @@ async function invFromOrder(oid){
   let o=null;
   try{const r=await fetch('/api/rec/orders',{credentials:'same-origin'});if(r.ok){const a=await r.json();o=a.map(x=>({id:x.id,...x.data})).find(x=>x.id===oid)}}catch(e){}
   if(!o){toast('مش لاقي التشغيلة دي');return}
+  if(o.tripId&&byId('trips',o.tripId)){invFromTrip(o.tripId);return}  // one invoice per booking, whichever button opened it
   const v=o.vehicleId?byId('vehicles',o.vehicleId):null;
   const paid=o.pay==='paid';
   invForm({tripId:'ord-'+oid,date:ymd(new Date()),customer:o.name||'',phone:o.phone||'',category:o.flight?'Airport Transfer':'Private Transfer',
