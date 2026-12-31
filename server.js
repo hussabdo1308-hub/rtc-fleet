@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const scrypt = promisify(scryptCb);
 const here = path.dirname(fileURLToPath(import.meta.url));
+let webpush = null;
+try { webpush = (await import('web-push')).default; } catch { console.warn('web-push مش متسطب: الإشعارات مقفولة'); }
 const PORT = process.env.PORT || 3000;
 const SB_URL = process.env.SUPABASE_URL || '';
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY || '';
@@ -219,6 +221,68 @@ async function gacVehicleId() {
   const v = vs.find((x) => GAC_GUESS.test(`${x.data.name || ''} ${x.data.plate || ''}`));
   return v ? v.id : null;
 }
+// ---------- Push notifications (phone notifications for every movement) ----------
+// The VAPID keys are made once on the server and kept in the database, never in the code.
+let pushReady = null;
+function pushSetup() {
+  if (!webpush) return Promise.resolve(null);
+  if (pushReady) return pushReady;
+  pushReady = (async () => {
+    const rows = await sb('GET', 'app_records', { query: '?col=eq.pushcfg&id=eq.vapid&select=data&limit=1' });
+    let k = rows[0] && rows[0].data;
+    if (!k || !k.publicKey || !k.privateKey) {
+      k = webpush.generateVAPIDKeys();
+      await sb('POST', 'app_records', { body: { col: 'pushcfg', id: 'vapid', data: k, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    }
+    webpush.setVapidDetails('https://rtc-fleet-proxy.vercel.app', k.publicKey, k.privateKey);
+    return k.publicKey;
+  })().catch((e) => { console.error('push setup failed', e); pushReady = null; return null; });
+  return pushReady;
+}
+async function notify(title, body, url = '/') {
+  try {
+    if (!(await pushSetup())) return;
+    const subs = await sb('GET', 'app_records', { query: '?col=eq.pushsubs&select=id,data&limit=500' });
+    const payload = JSON.stringify({ title, body, url, tag: 'rtc-' + Date.now() });
+    await Promise.all(subs.filter((r) => r.data && r.data.sub && !r.data.dead).map(async (r) => {
+      try { await webpush.sendNotification(r.data.sub, payload, { TTL: 86400, urgency: 'high' }); }
+      catch (e) {
+        // the phone removed this subscription: stop sending to it (kept, only marked)
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) {
+          await sb('POST', 'app_records', { body: { col: 'pushsubs', id: r.id, data: { ...r.data, dead: true, deadAt: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' }).catch(() => {});
+        } else console.error('push failed', e && e.statusCode);
+      }
+    }));
+  } catch (e) { console.error('notify failed', e); }
+}
+const money = (n) => (Number(n) || 0).toLocaleString('en-US');
+const ST_AR = { new: 'جديد', confirmed: 'مؤكد', ongoing: 'في الطريق', done: 'تم', cancelled: 'اتلغى' };
+// What changed in a saved record, said as one notification (or nothing).
+function describeChange(col, id, before, after) {
+  const a = after || {}, b = before || null;
+  const route = [a.from, a.to].filter(Boolean).join(' ← ');
+  if (col === 'trips') {
+    if (!b) return ['حجز جديد', [a.customer, route, a.date, a.time].filter(Boolean).join(' · ') + (a.source ? ` · من ${a.source}` : ''), '/ops.html'];
+    if ((Number(a.paid) || 0) > (Number(b.paid) || 0)) return ['فلوس اتحصّلت', `${money(a.paid - (b.paid || 0))} جنيه من ${a.customer || ''}`, '/ops.html'];
+    if (a.status !== b.status && ST_AR[a.status]) return [`حجز ${ST_AR[a.status]}`, [a.customer, route].filter(Boolean).join(' · '), '/ops.html'];
+    if (a.driverId && a.driverId !== b.driverId) return ['حجز اتوزع على سواق', [a.customer, route].filter(Boolean).join(' · '), '/ops.html'];
+    return null;
+  }
+  if (col === 'orders') {
+    if (!b) return ['أمر تشغيل جديد', [a.name, route, a.date, a.time].filter(Boolean).join(' · '), `/orders.html?sel=${encodeURIComponent(id)}`];
+    if (a.driverId && a.driverId !== b.driverId) return ['التشغيلة اتوزعت', `${a.drv || 'سواق'} · ${route}`, `/orders.html?sel=${encodeURIComponent(id)}`];
+    return null;
+  }
+  if (b) return null;
+  if (col === 'ledger') return [a.kind === 'in' ? 'إيراد جديد' : 'مصروف جديد', `${money(a.amount)} جنيه · ${a.category || ''}${a.note ? ' · ' + a.note : ''}`, '/ops.html'];
+  if (col === 'invoices') return ['فاتورة جديدة', `${a.no || ''} · ${a.customer || ''} · ${money(a.total)} ${a.currency || 'EGP'}`, '/ops.html'];
+  if (col === 'carpays') return ['قسط أو دفعة GAC اتدفعت', `${money(a.amount)} جنيه`, '/ops.html?only=car'];
+  if (col === 'carruns') return ['تشغيلة GAC جديدة', `${money(a.price)} جنيه · ${a.customer || ''}`, '/ops.html?only=car'];
+  if (col === 'carcosts') return ['مصروف GAC جديد', `${money(a.amount)} جنيه · ${a.category || ''}`, '/ops.html?only=car'];
+  return null;
+}
+const NOTIFY_COLS = ['trips', 'orders', 'ledger', 'invoices', 'carpays', 'carruns', 'carcosts'];
+
 async function recordGacRun(orderId, d) {
   const gac = await gacVehicleId();
   if (!gac || d.vehicleId !== gac) return false;
@@ -286,6 +350,7 @@ async function handleTrip(req, res, method, token, action) {
     const sides = [0, 1, 2, 3].map((k) => !!(d.photoSides || [])[k] || k === i);
     const nd = { ...d, photoSides: sides, photos: sides.filter(Boolean).length, updatedAt: Date.now() };
     await store(nd);
+    if (nd.photos === 4 && (d.photos || 0) < 4) notify('صور العربية جاهزة', `${d.drv || 'السواق'} صوّر العربية · ${d.from || ''} ← ${d.to || ''}`, `/orders.html?sel=${encodeURIComponent(row.id)}`);
     return send(res, 200, tripView(row.id, nd));
   }
   if (action === 'step') {
@@ -301,6 +366,7 @@ async function handleTrip(req, res, method, token, action) {
       catch (e) { console.error('diary trip failed', e); }
     }
     await store(nd);
+    notify(to >= 4 ? 'الرحلة خلصت' : `السواق: ${TRIP_STEPS[to]}`, `${d.drv || 'السواق'} · ${d.name || ''} · ${d.from || ''} ← ${d.to || ''}${to >= 4 && Number(d.price) ? ' · ' + money(d.price) + ' جنيه' : ''}`, `/orders.html?sel=${encodeURIComponent(row.id)}`);
     return send(res, 200, tripView(row.id, nd));
   }
   return send(res, 404, { error: 'مش موجود' });
@@ -429,6 +495,20 @@ async function handleApi(req, res, url) {
   }
 
   // Generic records for the ops app (ops.html): trips, vehicles, drivers, invoices, ledger, costs
+  if (p === '/api/push/key' && method === 'GET') {
+    const key = await pushSetup();
+    return send(res, 200, { enabled: !!key, key: key || '' });
+  }
+  if (p === '/api/push/subscribe' && method === 'POST') {
+    const b = await readBody(req);
+    const sub = b && b.sub;
+    if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return send(res, 400, { error: 'الاشتراك مش مظبوط' });
+    const sid = createHmac('sha256', 'pushsub').update(sub.endpoint).digest('hex').slice(0, 32);
+    await sb('POST', 'app_records', { body: { col: 'pushsubs', id: sid, data: { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, userId: me.id, who: me.full_name || me.username, at: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    setTimeout(() => notify('الإشعارات اشتغلت', 'هيوصلك تنبيه مع كل حركة: حجز، تشغيلة، سواق، أو فلوس.', '/'), 0);
+    return send(res, 200, { ok: true });
+  }
+
   if (p.startsWith('/api/rec/')) {
     const parts = p.split('/');
     const col = parts[3];
@@ -443,6 +523,12 @@ async function handleApi(req, res, url) {
     if (!canWrite) return send(res, 403, { error: 'مش مسموحلك تعدّل هنا' });
     if (method === 'PUT' && id) {
       const b = await readBody(req);
+      let before = null;
+      if (NOTIFY_COLS.includes(col)) {
+        try { const r = await sb('GET', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}&select=data&limit=1` }); before = r[0] ? r[0].data : null; } catch {}
+      }
+      const after = b.data || {};
+      if (NOTIFY_COLS.includes(col)) { const n = describeChange(col, id, before, after); if (n) setTimeout(() => notify(n[0], n[1], n[2]), 0); }
       await sb('POST', 'app_records', {
         body: { col, id, data: b.data || {}, updated_at: new Date().toISOString() },
         prefer: 'resolution=merge-duplicates,return=minimal',
@@ -450,6 +536,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true });
     }
     if (method === 'DELETE' && id) {
+      if (col === 'orders' || col === 'trips') setTimeout(() => notify(col === 'orders' ? 'تشغيلة اتلغت' : 'حجز اتمسح', `${id} · ${me.full_name || me.username}`, '/ops.html'), 0);
       await sb('DELETE', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}` });
       return send(res, 200, { ok: true });
     }
