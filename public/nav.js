@@ -14,43 +14,43 @@
   ];
   var cur = items.filter(function (i) { return i.on; })[0] || items[0];
   var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  var css = '#rtcnav,#rtcnav *{box-sizing:border-box;margin:0}' +
+  var css = '#rtcnav,#rtcnav *{box-sizing:border-box;margin:0}#rtcnav .rn-row{background:none;border:0;box-shadow:none;padding:0;border-radius:0}' +
     '#rtcnav{position:relative;z-index:1000;direction:rtl;font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;' +
     'background:linear-gradient(135deg,#0a3b38,#0f5e57);color:#fff;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top,0px));box-shadow:0 2px 10px rgba(0,0,0,.2)}' +
-    '#rtcnav .row{display:flex;align-items:center;gap:10px}' +
-    '#rtcnav .lg{flex:0 0 38px;width:38px;height:38px;border-radius:10px;display:block;background:#fff}' +
-    '#rtcnav .mb{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.28);' +
+    '#rtcnav .rn-row{display:flex;align-items:center;gap:10px}' +
+    '#rtcnav .rn-lg{flex:0 0 38px;width:38px;height:38px;border-radius:10px;display:block;background:#fff}' +
+    '#rtcnav .rn-mb{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.28);' +
     'background:rgba(255,255,255,.1);color:#fff;font:inherit;cursor:pointer;text-align:right}' +
-    '#rtcnav .mb .t{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#rtcnav .mb svg{width:20px;height:20px;flex:0 0 auto}' +
-    '#rtcnav .mb .car{transition:transform .2s}#rtcnav.open .mb .car{transform:rotate(180deg)}' +
-    '#rtcnav .menu{display:none;margin-top:8px;background:#fff;color:#10201f;border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.3)}' +
-    '#rtcnav.open .menu{display:block}' +
-    '#rtcnav .menu a,#rtcnav .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border-radius:10px;color:#10201f;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;text-align:right}' +
-    '#rtcnav .menu a svg,#rtcnav .menu button svg{width:22px;height:22px;color:#0f7a70;flex:0 0 auto}' +
-    '#rtcnav .menu a.on{background:#e6f3f1;color:#0a3b38;font-weight:800}' +
-    '#rtcnav .menu a.on::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:#c08a2b}' +
-    '#rtcnav .menu .sep{height:1px;background:#e4e9e8;margin:4px 6px}' +
-    '#rtcnav .menu .out{color:#b3261e}#rtcnav .menu .out svg{color:#b3261e}' +
-    '#rtcnav .hid{display:none!important}' +
-    '@media (prefers-reduced-motion:reduce){#rtcnav .mb .car{transition:none}}' +
-    '#rtcnav .menu{transform-origin:top center}' +
-    '#rtcnav.open .menu{animation:rtcdrop .18s ease-out}' +
+    '#rtcnav .rn-mb .rn-t{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#rtcnav .rn-mb svg{width:20px;height:20px;flex:0 0 auto}' +
+    '#rtcnav .rn-mb .rn-car{transition:transform .2s}#rtcnav.open .mb .car{transform:rotate(180deg)}' +
+    '#rtcnav .rn-menu{display:none;margin-top:8px;background:#fff;color:#10201f;border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.3)}' +
+    '#rtcnav.open .rn-menu{display:block}' +
+    '#rtcnav .rn-menu a,#rtcnav .rn-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border-radius:10px;color:#10201f;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;text-align:right}' +
+    '#rtcnav .rn-menu a svg,#rtcnav .rn-menu button svg{width:22px;height:22px;color:#0f7a70;flex:0 0 auto}' +
+    '#rtcnav .rn-menu a.on{background:#e6f3f1;color:#0a3b38;font-weight:800}' +
+    '#rtcnav .rn-menu a.on::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:#c08a2b}' +
+    '#rtcnav .rn-menu .rn-sep{height:1px;background:#e4e9e8;margin:4px 6px}' +
+    '#rtcnav .rn-menu .rn-out{color:#b3261e}#rtcnav .rn-menu .rn-out svg{color:#b3261e}' +
+    '#rtcnav .rn-hid{display:none!important}' +
+    '@media (prefers-reduced-motion:reduce){#rtcnav .rn-mb .rn-car{transition:none}}' +
+    '#rtcnav .rn-menu{transform-origin:top center}' +
+    '#rtcnav.open .rn-menu{animation:rtcdrop .18s ease-out}' +
     '@keyframes rtcdrop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}' +
-    '#rtcnav.stick{position:sticky;top:0}#rtcnav .menu{max-height:70vh;overflow-y:auto;overscroll-behavior:contain}' +
+    '#rtcnav.stick{position:sticky;top:0}#rtcnav .rn-menu{max-height:70vh;overflow-y:auto;overscroll-behavior:contain}' +
     '#rtcseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}' +
     '#rtcseg a{min-height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;color:#fff;text-decoration:none;font-size:14px;background:rgba(255,255,255,.1);transition:background .2s}' +
     '#rtcseg a.on{background:#fff;color:#0a3b38}' +
-    '@media (prefers-reduced-motion:reduce){#rtcnav.open .menu{animation:none}#rtcseg a{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){#rtcnav.open .rn-menu{animation:none}#rtcseg a{transition:none}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var bar = document.createElement('div'); bar.id = 'rtcnav';
-  var html = '<div class="row"><img class="lg" src="/logo.png?v=' + V + '" alt="Road Trip">' +
-    '<button type="button" class="mb" aria-expanded="false" aria-controls="rtcmenu"><span class="t">' + svg('<path d="M4 6h16M4 12h16M4 18h16"/>') + '<span>' + cur.label + '</span></span>' +
-    '<span class="car">' + svg('<path d="M6 9l6 6 6-6"/>') + '</span></button></div><nav class="menu" id="rtcmenu" aria-label="أقسام السيستم">';
+  var html = '<div class="rn-row"><img class="rn-lg" src="/logo.png?v=' + V + '" alt="Road Trip">' +
+    '<button type="button" class="rn-mb" aria-expanded="false" aria-controls="rtcmenu"><span class="rn-t">' + svg('<path d="M4 6h16M4 12h16M4 18h16"/>') + '<span>' + cur.label + '</span></span>' +
+    '<span class="rn-car">' + svg('<path d="M6 9l6 6 6-6"/>') + '</span></button></div><nav class="rn-menu" id="rtcmenu" aria-label="أقسام السيستم">';
   items.forEach(function (i) {
     html += '<a href="' + i.href + '"' + (i === cur ? ' class="on" aria-current="page"' : '') + (i.admin ? ' data-admin="1"' : '') + '>' + svg(i.ic) + '<span>' + i.label + '</span></a>';
   });
-  html += '<div class="sep"></div><button type="button" class="out">' + svg('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>') + '<span>خروج</span></button></nav>';
+  html += '<div class="rn-sep"></div><button type="button" class="rn-out">' + svg('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>') + '<span>خروج</span></button></nav>';
   bar.innerHTML = html;
 
   // The work parts (WhatsApp booking, operations, diary) share one row of three tabs under the menu.
@@ -62,25 +62,25 @@
     });
     bar.insertAdjacentHTML('beforeend', sg + '</div>');
   }
-  var btn = bar.querySelector('.mb');
+  var btn = bar.querySelector('.rn-mb');
   function setOpen(o) { bar.classList.toggle('open', o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); }
   btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!bar.classList.contains('open')); });
   document.addEventListener('click', function (e) { if (!bar.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-  bar.querySelectorAll('.menu a').forEach(function (a) {
+  bar.querySelectorAll('.rn-menu a').forEach(function (a) {
     a.addEventListener('click', function () {
       setOpen(false);
       // same page, other hash (e.g. /#users or /orders.html#new): make sure the page reacts
       // same page, other section (#users, #new): the page switches by itself on hashchange, no reload
     });
   });
-  bar.querySelector('.out').addEventListener('click', function () {
+  bar.querySelector('.rn-out').addEventListener('click', function () {
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { location.href = '/'; });
   });
   var adm = bar.querySelectorAll('[data-admin]');
-  for (var k = 0; k < adm.length; k++) adm[k].classList.add('hid');
+  for (var k = 0; k < adm.length; k++) adm[k].classList.add('rn-hid');
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
-    if (m && m.role === 'admin') for (var j = 0; j < adm.length; j++) adm[j].classList.remove('hid');
+    if (m && m.role === 'admin') for (var j = 0; j < adm.length; j++) adm[j].classList.remove('rn-hid');
   }).catch(function () {});
   function put() {
     var home = document.getElementById('home'); if (home) home.style.display = 'none';
