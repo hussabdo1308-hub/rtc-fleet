@@ -155,10 +155,49 @@ async function load(quiet){
     $('sync').textContent='محدّث '+hm();saveCache();
     const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
     if(!quiet)route(true);
-    else if(!typing&&!$('v-ops').hidden)renderOps();
+    else if(!typing&&!$('v-ops').hidden&&!($('routebox')&&$('routebox').innerHTML))renderOps();
   }catch(e){if(e.message!=='login'){$('sync').textContent='مش قادر يوصل للسيرفر، هيحاول تاني';$('today').textContent='مش قادر يوصل للسيرفر دلوقتي، هيحاول تاني لوحده ('+(e.status||e.name||e.message||'')+')';if(!e.status&&e.name!=='AbortError'&&!/fetch|network|load/i.test(e.message||''))window.__rtcErr&&__rtcErr('load: '+e.message)}}
 }
 
+/* ---------- Route report from the driver's phone location ---------- */
+const mtr=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.la-a.la),dn=r(b.lo-a.lo),h=Math.sin(dl/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const clock=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' د'};
+function routeReport(g){
+ const P=g.pts.filter(q=>q.a===null||q.a===undefined||q.a<=150),S=g.stepAt||{},E=g.ev||[];
+ const kmOf=(a,z)=>{let m=0;for(let i=1;i<P.length;i++){const x=P[i-1],y=P[i];if(x.t<a||y.t>z)continue;const d=mtr(x,y),s=(y.t-x.t)/1000;if(s>0&&d/s<70)m+=d}return m/1000};
+ const stops=[];for(let i=0;i<P.length;){let j=i;while(j+1<P.length&&mtr(P[i],P[j+1])<80)j++;if(P[j].t-P[i].t>=3*6e4){stops.push({a:P[i].t,z:P[j].t,la:P[i].la,lo:P[i].lo});i=j+1}else i++}
+ const pairs=(open,close)=>{const out=[];let st=null;E.forEach(e=>{if(open.includes(e.k)&&st===null)st=e.t;else if(close.includes(e.k)&&st!==null){out.push({a:st,z:e.t});st=null}});if(st!==null)out.push({a:st,z:null});return out};
+ const away=pairs(['hidden'],['visible','open']),net=pairs(['offline'],['online']);
+ const cover=(a,z)=>away.concat(net).some(x=>x.a<=a+6e4&&(x.z===null||x.z>=z-6e4));
+ const silent=[];for(let i=1;i<P.length;i++){const a=P[i-1].t,z=P[i].t;if(z-a>5*6e4&&!cover(a,z)&&!stops.some(s=>s.a<=a&&s.z>=z))silent.push({a,z})}
+ const t0=S[1]||(P[0]&&P[0].t),t3=S[3],t4=S[4]||(P.length&&g.ds>=4?P[P.length-1].t:null);
+ return {P,stops,away,net,silent,denied:E.some(e=>e.k==='denied'),t0,t3,t4,
+  total:t0&&t4?t4-t0:null,withClient:t3&&t4?t4-t3:null,km:kmOf(0,Infinity),kmClient:t3&&t4?kmOf(t3,t4):null};
+}
+function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+ const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>ok();j.onerror=()=>no(new Error('map'));document.head.appendChild(j)})}
+async function showRoute(b,btn){
+ const box=$('routebox');btn.disabled=true;box.innerHTML='<p class="mute">بيحمّل الطريق...</p>';
+ let g;try{g=await call('GET','/api/orders/'+encodeURIComponent(b.id)+'/gps')}catch(e){box.innerHTML='<p class="mute">ماقدرتش أجيب الطريق، جرّب تاني.</p>';btn.disabled=false;return}
+ const R=routeReport(g);btn.disabled=false;
+ if(!R.P.length){box.innerHTML=`<p class="mute">مفيش لوكيشن اتسجل للرحلة دي${R.denied?': السواق ماسمحش بالموقع على موبايله.':'. السواق لازم يفتح لينك الرحلة ويسيبه مفتوح.'}</p>`;return}
+ const li=(x,txt)=>`<li>${txt} ${clock(x.a)}${x.z?' ورجع '+clock(x.z)+' ('+dur(x.z-x.a)+')':' ولسه مارجعش'}</li>`;
+ const row=(k,v)=>`<div><span>${k}</span>${v}</div>`;
+ box.innerHTML=`<div id="rmap" style="height:260px;border-radius:14px;margin:10px 0;background:#eef3f2"></div>
+ <div class="kv">${row('بدأ الرحلة',R.t0?clock(R.t0):'-')}${row('العميل ركب',R.t3?clock(R.t3):'-')}${row('وصّل العميل',R.t4&&b.ds>=4?clock(R.t4):'لسه')}
+ ${row('الرحلة كلها',R.total!==null&&b.ds>=4?dur(R.total):'-')}${row('مع العميل',R.withClient!==null?dur(R.withClient)+(R.kmClient?' · '+R.kmClient.toFixed(1)+' كم':''):'-')}${row('المسافة المتسجلة',R.km.toFixed(1)+' كم')}</div>
+ ${R.stops.length?`<h3 style="margin:12px 0 4px;font-size:15px">الوقفات (${R.stops.length})</h3><ul style="margin:0;padding-inline-start:18px">${R.stops.map(x=>`<li>من ${clock(x.a)} لـ ${clock(x.z)} (${dur(x.z-x.a)})</li>`).join('')}</ul>`:''}
+ ${R.away.length||R.net.length||R.silent.length?`<h3 style="margin:12px 0 4px;font-size:15px">التتبع وقف</h3><ul style="margin:0;padding-inline-start:18px">${R.away.map(x=>li(x,'خرج من صفحة الرحلة')).join('')}${R.net.map(x=>li(x,'النت قطع')).join('')}${R.silent.map(x=>`<li>مفيش لوكيشن من ${clock(x.a)} لـ ${clock(x.z)} (${dur(x.z-x.a)})</li>`).join('')}</ul>`:'<p class="mute" style="margin-top:8px">التتبع ماوقفش طول الرحلة.</p>'}
+ <p class="mute" style="font-size:12px;margin-top:8px">آخر لوكيشن: ${clock(R.P[R.P.length-1].t)}. التتبع بيشتغل طول ما السواق فاتح صفحة الرحلة بس.</p>`;
+ try{await loadLeaflet();const L=window.L,ll=R.P.map(q=>[q.la,q.lo]);const m=L.map('rmap',{zoomControl:true,attributionControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  const line=L.polyline(ll,{color:'#0b4a4d',weight:5}).addTo(m);m.fitBounds(line.getBounds(),{padding:[20,20]});
+  L.circleMarker(ll[0],{radius:8,color:'#1faa59',fillOpacity:1}).addTo(m).bindTooltip('البداية '+clock(R.P[0].t));
+  L.circleMarker(ll[ll.length-1],{radius:8,color:'#0a3b38',fillOpacity:1}).addTo(m).bindTooltip((b.ds>=4?'النهاية ':'آخر مكان ')+clock(R.P[R.P.length-1].t));
+  R.stops.forEach(x=>L.circleMarker([x.la,x.lo],{radius:7,color:'#a8741b',fillOpacity:.9}).addTo(m).bindTooltip('وقف '+dur(x.z-x.a)));
+ }catch(e){const mm=$('rmap');if(mm)mm.outerHTML='<p class="mute">الخريطة ماحمّلتش، بس الأرقام تحت مظبوطة.</p>'}
+}
 function link(b){return location.origin+'/trip/'+b.token}
 function order(b){
  const pay=b.pay==='paid'?'✅ *مدفوعة بالكامل: متحصّلش أي فلوس من العميل.*':'💵 *حصّل من العميل: '+(b.amt||'المبلغ')+'*';
@@ -220,7 +259,7 @@ function renderDetail(){
  <input id="dlink" readonly dir="ltr" value="${esc(link(b))}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:14px" onclick="this.select()">
  <div class="acts" style="margin-top:8px"><button class="btn b-teal" id="copylink">نسخ لينك السواق</button><a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${b.drvPhone?waNum(b.drvPhone):''}?text=${encodeURIComponent('لينك رحلة '+b.id+': '+link(b))}">ابعت اللينك واتساب</a></div></div>
  <div class="acts"><a class="btn b-soft" href="/ops.html?invOrder=${encodeURIComponent(b.id)}">طلّع فاتورة</a></div>
- <p class="mute" style="font-size:14px">السواق: ${esc(b.drv)}${b.drvPhone?' · <span dir="ltr">'+esc(b.drvPhone)+'</span>':''} · صور العربية: ${b.photos||0}/4</p>${b.photos?`<button class="btn b-soft" id="pics">شوف صور العربية</button><div id="picbox" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>`:''}`:''}
+ <p class="mute" style="font-size:14px">السواق: ${esc(b.drv)}${b.drvPhone?' · <span dir="ltr">'+esc(b.drvPhone)+'</span>':''} · صور العربية: ${b.photos||0}/4</p>${b.photos?`<button class="btn b-soft" id="pics">شوف صور العربية</button><div id="picbox" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>`:''}`:''}${(b.ds||0)>=1?`<button class="btn b-soft" id="route" style="margin-top:8px">${b.st===3?'تقرير الطريق':'مكان السواق والطريق لحد دلوقتي'}</button><div id="routebox"></div>`:''}
  <h2 style="margin-top:14px">اللي حصل في الرحلة</h2>
  <ul class="tl">${(b.log||[]).length?b.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li class="mute">لسه مفيش تحديثات</li>'}</ul>
  ${S.canWrite&&b.st<3?`<button class="btn b-soft w" id="cancel" style="margin-top:10px">${b.cx?'اضغط تاني لتأكيد الإلغاء':'إلغاء الحجز'}</button>`:''}`;
@@ -235,6 +274,7 @@ function renderDetail(){
   $('d-share').oninput=gn;$('d-price').oninput=gn;vs.onchange=()=>{const v=S.vehicles.find(x=>x.id===vs.value);if(v&&v.plate)$('d-plate').value=v.plate;const dt=$('d-type');if(v&&v.type&&dt){if(![...dt.options].some(o=>o.value===v.type))dt.add(new Option(v.type,v.type));dt.value=v.type}gn()};gn()}
  const cl=$('copylink');if(cl)cl.onclick=async()=>{const t=link(b);try{await navigator.clipboard.writeText(t);toast('اتنسخ لينك السواق')}catch(e){const i=$('dlink');i.focus();i.select();try{document.execCommand('copy');toast('اتنسخ لينك السواق')}catch(_){toast('حدّد اللينك وانسخه')}}};
  const cp=$('copy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(order(b));toast('اتنسخت')}catch(e){toast('النسخ مش متاح هنا، حدّد النص وانسخه')}};
+ const rb=$('route');if(rb)rb.onclick=()=>showRoute(b,rb);
  const pb=$('pics');if(pb)pb.onclick=async()=>{pb.disabled=true;try{const ph=await call('GET','/api/orders/'+encodeURIComponent(b.id)+'/photos');const names=['برّه من قدام','برّه من ورا','الكنبة من جوّه','الشنطة'];$('picbox').innerHTML=ph.sort((x,y)=>x.side-y.side).map(x=>`<figure style="margin:0"><img src="${esc(x.img)}" alt="${names[x.side]||''}" style="width:100%;border-radius:12px;display:block"><figcaption class="mute" style="font-size:13px;text-align:center">${names[x.side]||''}</figcaption></figure>`).join('')||'<p class="mute">مفيش صور</p>'}catch(e){toast('الصور ماتحمّلتش')}finally{pb.disabled=false}};
  const cx=$('cancel');if(cx)cx.onclick=async()=>{if(!b.cx){b.cx=1;renderDetail();setTimeout(()=>{b.cx=0;if(S.sel===b.id)renderDetail()},4000);return}
   try{await call('DELETE','/api/rec/orders/'+encodeURIComponent(b.id));S.b=S.b.filter(x=>x.id!==b.id);S.sel=null;renderOps();toast('الحجز اتلغى')}catch(e){toast('الإلغاء ماتمش، جرّب تاني')}};

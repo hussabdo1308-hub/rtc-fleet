@@ -422,6 +422,26 @@ async function handleTrip(req, res, method, token, action) {
   if (method !== 'POST') return send(res, 404, { error: 'مش موجود' });
   if (!(Number(d.st) >= 1)) return send(res, 409, { error: 'الرحلة لسه ماتوزعتش عليك، كلّم المكتب' });
   const b = await readBody(req);
+  // Driver location while the trip page is open: points and page/internet events, kept per run (col gps, id = run id).
+  if (action === 'gps') {
+    const ds = Number(d.ds) || 0;
+    const late = d.doneAt && Date.now() - d.doneAt > 6 * 3600e3;
+    if (ds < 1 || late) return send(res, 409, { error: 'التتبع بيشتغل وانت في الرحلة بس' });
+    const num = (x, lo, hi) => { const n = Number(x); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+    const now = Date.now();
+    const pts = (Array.isArray(b.pts) ? b.pts : []).slice(0, 600).map((q) => q && ({ t: num(q.t, now - 2 * 864e5, now + 6e4), la: num(q.la, -90, 90), lo: num(q.lo, -180, 180), a: num(q.a, 0, 1e5), s: num(q.s, 0, 100) }))
+      .filter((q) => q && q.t && q.la !== null && q.lo !== null).map((q) => ({ t: Math.round(q.t), la: +q.la.toFixed(6), lo: +q.lo.toFixed(6), a: q.a === null ? null : Math.round(q.a), s: q.s === null ? null : +q.s.toFixed(1) }));
+    const EVS = ['hidden', 'visible', 'offline', 'online', 'denied', 'gpserr', 'open'];
+    const ev = (Array.isArray(b.ev) ? b.ev : []).slice(0, 200).map((e) => e && ({ t: num(e.t, now - 2 * 864e5, now + 6e4), k: EVS.includes(e.k) ? e.k : null })).filter((e) => e && e.t && e.k).map((e) => ({ t: Math.round(e.t), k: e.k }));
+    const had = await sb('GET', 'app_records', { query: `?col=eq.gps&id=eq.${encodeURIComponent(row.id)}&select=data&limit=1` });
+    const g = (had[0] && had[0].data) || { pts: [], ev: [] };
+    const seenP = new Set(g.pts.map((q) => q.t)), seenE = new Set(g.ev.map((e) => e.t + e.k));
+    g.pts = g.pts.concat(pts.filter((q) => !seenP.has(q.t))).sort((x, y) => x.t - y.t).slice(-20000);
+    g.ev = g.ev.concat(ev.filter((e) => !seenE.has(e.t + e.k))).sort((x, y) => x.t - y.t).slice(-3000);
+    g.updatedAt = now;
+    await sb('POST', 'app_records', { body: { col: 'gps', id: row.id, data: g, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    return send(res, 200, { ok: true, n: g.pts.length });
+  }
   if (action === 'photo') {
     const i = Number(b.i);
     const img = String(b.img || '');
@@ -441,7 +461,7 @@ async function handleTrip(req, res, method, token, action) {
     // The driver may start without the 4 photos after seeing the reminder; the office sees it in the log and the notification.
     const noPhotos = ds === 0 && shots < 4;
     if (noPhotos && b.noPhotos !== true) return send(res, 409, { error: 'صوّر الـ 4 صور الأول عشان تبدأ الرحلة' });
-    const nd = { ...d, ds: to, st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}${noPhotos ? ` (من غير صور العربية: ${shots}/4)` : ''}`], updatedAt: Date.now() };
+    const nd = { ...d, ds: to, stepAt: { ...(d.stepAt || {}), [to]: Date.now() }, ...(to >= 4 ? { doneAt: Date.now() } : {}), st: to >= 4 ? 3 : 2, log: [...(d.log || []), `${cairoNow()} السواق: ${TRIP_STEPS[to]}${noPhotos ? ` (من غير صور العربية: ${shots}/4)` : ''}`], updatedAt: Date.now() };
     if (noPhotos) nd.startedWithoutPhotos = shots;
     if (to >= 4) {
       const gacId = await gacVehicleId().catch(() => null);
@@ -499,7 +519,7 @@ async function handleApi(req, res, url) {
   }
 
   // Driver trip page (no login, the secret token in the link is the key)
-  const tripMatch = p.match(/^\/api\/trip\/([A-Za-z0-9_-]{12,40})(?:\/(step|photo))?$/);
+  const tripMatch = p.match(/^\/api\/trip\/([A-Za-z0-9_-]{12,40})(?:\/(step|photo|gps))?$/);
   if (tripMatch) return await handleTrip(req, res, method, tripMatch[1], tripMatch[2]);
 
   if (method === 'POST' && p === '/api/logout') {
@@ -586,6 +606,15 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true });
   }
   // Car photos a driver took before a trip (admin, manager and staff can look)
+  const gpsMatch = p.match(/^\/api\/orders\/([A-Za-z0-9_-]{1,40})\/gps$/);
+  if (gpsMatch && method === 'GET') {
+    const [g, o] = await Promise.all([
+      sb('GET', 'app_records', { query: `?col=eq.gps&id=eq.${encodeURIComponent(gpsMatch[1])}&select=data&limit=1` }),
+      sb('GET', 'app_records', { query: `?col=eq.orders&id=eq.${encodeURIComponent(gpsMatch[1])}&select=data&limit=1` }),
+    ]);
+    const od = (o[0] && o[0].data) || {};
+    return send(res, 200, { pts: (g[0] && g[0].data.pts) || [], ev: (g[0] && g[0].data.ev) || [], stepAt: od.stepAt || {}, ds: od.ds || 0 });
+  }
   const photoMatch = p.match(/^\/api\/orders\/([A-Za-z0-9_-]{1,40})\/photos$/);
   if (photoMatch && method === 'GET') {
     const rows = await sb('GET', 'app_records', { query: `?col=eq.orderphotos&id=like.${encodeURIComponent(photoMatch[1] + '~')}*&select=id,data` });

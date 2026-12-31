@@ -45,6 +45,31 @@ const mapsAll=b=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURICompo
 const fr=f=>'https://www.flightradar24.com/data/flights/'+encodeURIComponent(String(f).toLowerCase());
 const waNum=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('00'))x=x.slice(2);else if(x.startsWith('0'))x='2'+x;return x};
 let B=null,tab=0,busy=false;const thumbs={};
+/* Location during the trip: only while this page is open (phones stop it in the background).
+   Points and events wait on the phone and are sent when there is internet. */
+const GK='rtcgps-'+TOKEN;let gw=null,gstate='',glast=null;
+const GTXT={on:'مكانك بيتبعت للمكتب طول ما الصفحة دي مفتوحة.',denied:'اللوكيشن مقفول. اسمح للمتصفح بالموقع عشان المكتب يتابع الرحلة.',err:'الـ GPS مش لاقي مكانك دلوقتي، خلّي الصفحة مفتوحة.',wait:'بيدوّر على مكانك...'};
+function gbuf(){try{const b=JSON.parse(localStorage.getItem(GK)||'null');return b&&b.pts?b:{pts:[],ev:[]}}catch(e){return {pts:[],ev:[]}}}
+function gsave(b){try{localStorage.setItem(GK,JSON.stringify({pts:b.pts.slice(-4000),ev:b.ev.slice(-800)}))}catch(e){}}
+function gev(k){const b=gbuf();b.ev.push({t:Date.now(),k});gsave(b)}
+function gmeters(a,b){const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.la-a.la),dn=r(b.lo-a.lo),h=Math.sin(dl/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function setG(s){gstate=s;const e=document.getElementById('gpsline');if(e)e.textContent=GTXT[s]||''}
+function onPos(p){const c=p.coords,q={t:p.timestamp||Date.now(),la:c.latitude,lo:c.longitude,a:c.accuracy,s:c.speed};
+  if(glast&&q.t-glast.t<10000&&gmeters(glast,q)<25){setG('on');return}
+  glast=q;const b=gbuf();b.pts.push(q);gsave(b);setG('on')}
+function startGps(){if(gw!==null||!('geolocation' in navigator))return;gev('open');setG('wait');
+  try{gw=navigator.geolocation.watchPosition(onPos,err=>{if(err&&err.code===1){gev('denied');setG('denied');stopGps()}else{gev('gpserr');setG('err')}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}catch(e){setG('err')}}
+function stopGps(){if(gw!==null){try{navigator.geolocation.clearWatch(gw)}catch(e){}gw=null}}
+let gflushing=false;
+async function gflush(){if(gflushing)return;const b=gbuf();if(!b.pts.length&&!b.ev.length)return;gflushing=true;
+  const lp=b.pts.length?b.pts[b.pts.length-1].t:0,le=b.ev.length?b.ev[b.ev.length-1].t:0;
+  try{await call('POST','/gps',{pts:b.pts.slice(-600),ev:b.ev.slice(-200)});const nb=gbuf();nb.pts=nb.pts.filter(q=>q.t>lp);nb.ev=nb.ev.filter(e=>e.t>le);gsave(nb)}
+  catch(e){}finally{gflushing=false}}
+function gsync(){if(!B)return;if(B.ds>=1&&B.ds<4)startGps();else if(B.ds>=4){stopGps();gflush()}}
+document.addEventListener('visibilitychange',()=>{if(!B||!(B.ds>=1&&B.ds<4))return;gev(document.hidden?'hidden':'visible');gflush()});
+addEventListener('offline',()=>{if(B&&B.ds>=1&&B.ds<4)gev('offline')});
+addEventListener('online',()=>{if(B&&B.ds>=1&&B.ds<4)gev('online');gflush()});
+setInterval(gflush,20000);
 
 async function call(method,path,body){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
@@ -75,7 +100,7 @@ function render(){
  <div class="cm-chip" style="top:12px;right:12px"><span class="mute">${dayName(b.date)}</span><b>${esc(b.time)}</b>${dueText(b)}</div>
  <div class="cm-chip" style="bottom:40px;left:12px"><img class="logo" style="width:30px;height:30px;vertical-align:middle" src="/logo.png?v=3" alt=""> <span dir="ltr">${esc(b.id)}</span></div></div>
  <div class="cm-sheet"><div class="chips">${[0,1,2,3].map(i=>`<button class="${b.ds>i?'d':b.ds===i?'n':''}" data-c="${i}" ${b.ds===i?'':'disabled'}>${svg(CI[i])}${b.ds>i?'✓ ':''}${NEXT[i]}</button>`).join('')}</div>
- <p style="margin:-6px 0 12px;font-weight:700;text-align:center">الحالة: ${DS[b.ds]}</p>${b.ds===0&&nPh(b)<4?`<button class="btn b-gold" data-t="3" style="width:100%;margin-bottom:12px">صوّر العربية الأول (${nPh(b)}/4)</button>`:''}
+ <p style="margin:-6px 0 12px;font-weight:700;text-align:center">الحالة: ${DS[b.ds]}</p>${b.ds>=1&&b.ds<4?`<p id="gpsline" class="mute" style="margin:-8px 0 12px;font-size:13px;text-align:center">${GTXT[gstate]||''}</p>`:''}${b.ds===0&&nPh(b)<4?`<button class="btn b-gold" data-t="3" style="width:100%;margin-bottom:12px">صوّر العربية الأول (${nPh(b)}/4)</button>`:''}
  <div class="seg">${['الرحلة','العميل','الفلوس','العربية'].map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('')}</div>${body}</div>${helpSheet()}${noPhSheet(b)}</div>`;
  const g=$('gone'),p=g.getTotalLength();g.style.strokeDasharray=p;g.style.strokeDashoffset=p*(1-pct);const pt=g.getPointAtLength(p*pct);$('cmcar').setAttribute('transform',`translate(${pt.x} ${pt.y})`);
  document.querySelectorAll('[data-c]').forEach(x=>x.onclick=advance);
@@ -84,11 +109,13 @@ function render(){
  const np=$('noph');$('nophup').onclick=()=>{np.classList.remove('on');tab=3;render()};$('nophgo').onclick=()=>{np.classList.remove('on');advance(true)};
  const h=$('help');document.querySelectorAll('[data-help]').forEach(x=>x.onclick=()=>h.classList.add('on'));$('helpx').onclick=()=>h.classList.remove('on');
  document.querySelectorAll('[data-side]').forEach(inp=>inp.onchange=()=>upload(inp));
+ gsync();
 }
 async function advance(skip){
  if(busy||B.ds>=4)return;
  const noPh=B.ds===0&&nPh(B)<4;
  if(noPh&&skip!==true){$('noph').classList.add('on');return}
+ if(B.ds===0)startGps();
  busy=true;
  try{B=await call('POST','/step',noPh?{to:B.ds+1,noPhotos:true}:{to:B.ds+1});render();toast('اتسجل: '+DS[B.ds]+' · المكتب شايفه')}
  catch(e){toast(e.message||'ماتسجلش، جرّب تاني')}finally{busy=false}
