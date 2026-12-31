@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RTC Fleet</title>
+<title>RTC Fleet · Road Trip</title>
+<meta name="description" content="سيستم رود تريب للتشغيلات والحسابات">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Road Trip">
+<meta property="og:title" content="RTC Fleet · Road Trip">
+<meta property="og:description" content="سيستم رود تريب للتشغيلات والحسابات">
+<meta property="og:image" content="https://rtc-fleet-proxy.vercel.app/og-image.png?v=3">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon-32.png?v=2" sizes="32x32"><link rel="icon" href="/icon-192.png?v=2" sizes="192x192">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/favicon-32.png?v=3" sizes="32x32"><link rel="icon" href="/icon-192.png?v=3" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <meta name="theme-color" content="#0a3b38">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
@@ -73,7 +81,7 @@
   #homeGrid .main { grid-column:1 / -1; background:linear-gradient(135deg,#0f7a70,#0a3b38); color:#fff; border:0; }
   #homeGrid .main .ic { background:rgba(255,255,255,.16); color:#fff; } #homeGrid .main small { color:#cfe7e3; }
   @media (max-width:700px) {
-    #app > .tabs { display:none; }
+    #app > .tabs, #app > .apphead { display:none; }
     #tab-orders > .mobile-only, #tab-bookings > .mobile-only, #tab-car > .mobile-only, #tab-car > details { display:none !important; }
   }
   /* Brand: sign-in page and header */
@@ -108,7 +116,7 @@
 </head>
 <body class="auth">
 <section id="boot" aria-live="polite">
-  <img src="/logo.png?v=2" alt="Road Trip">
+  <img src="/logo.png?v=3" alt="Road Trip">
   <div class="spin" id="bootSpin" aria-hidden="true"></div>
   <b id="bootTitle">بيفتح السيستم، ثواني...</b>
   <div class="muted" id="bootText" style="font-size:14px;max-width:420px">لو السيستم كان نايم، أول فتحة بتاخد لحد دقيقة.</div>
@@ -117,7 +125,7 @@
   <button type="button" id="bootLogin" class="ghost hidden">افتح صفحة الدخول</button>
 </section>
 
-<section id="login" class="card authcard hidden"><img class="brandlogo" src="/logo.png?v=2" alt="Road Trip">
+<section id="login" class="card authcard hidden"><img class="brandlogo" src="/logo.png?v=3" alt="Road Trip">
   <h1>أهلاً بيك في RTC Fleet</h1>
   <p class="sub">سيستم رود تريب للتشغيلات والحسابات</p>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
@@ -137,8 +145,9 @@
 </section>
 
 <section id="app" class="hidden">
+  <div id="rtcnavslot" class="mobile-only" style="margin:-16px -16px 14px"></div>
   <div class="top apphead">
-    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.png?v=2" alt="Road Trip"><div><h1>RTC Fleet</h1><div class="tag">رود تريب · التشغيلات والحسابات</div></div></div>
+    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.png?v=3" alt="Road Trip"><div><h1>RTC Fleet</h1><div class="tag">رود تريب · التشغيلات والحسابات</div></div></div>
     <div class="row" style="flex:0 0 auto">
       <span id="whoami" class="muted"></span>
       <button class="ghost" id="logoutBtn">خروج</button>
@@ -391,5 +400,6 @@ async function boot() {
 $('bootRetry').onclick = () => { bootSlow(false); boot(); };
 boot();
 </script>
+<script src="/nav.js?v=3"></script>
 </body>
 </html>
