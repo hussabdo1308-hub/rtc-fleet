@@ -109,10 +109,10 @@
   <p class="sub">سيستم رود تريب للتشغيلات والحسابات</p>
   <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="fld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-      <input id="lu" placeholder="اليوزر نيم" aria-label="اليوزر نيم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+      <input id="lu" placeholder="اسم المستخدم" aria-label="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
     <div class="fld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-      <input id="lp" type="password" placeholder="الباسورد" aria-label="الباسورد" autocomplete="current-password" required>
-      <button type="button" id="togglePw" aria-label="إظهار الباسورد">إظهار</button></div>
+      <input id="lp" type="password" placeholder="الرقم السري" aria-label="الرقم السري" autocomplete="current-password" required>
+      <button type="button" id="togglePw" aria-label="إظهار الرقم السري">إظهار</button></div>
     <button type="submit">دخول</button>
     <div id="loginMsg" class="msg bad"></div>
   </form>
@@ -154,7 +154,7 @@
     <div class="card">
       <h2>مستخدم جديد</h2>
       <form id="userForm" class="row">
-        <input id="uUser" placeholder="اليوزر نيم (إنجليزي)" required>
+        <input id="uUser" placeholder="اسم المستخدم (بالإنجليزي)" required>
         <input id="uName" placeholder="الاسم">
         <select id="uRole">
           <option value="manager">مدير</option>
@@ -166,7 +166,7 @@
       </form>
       <div id="userMsg" class="msg"></div>
       <div id="creds" class="creds hidden">
-        <div><b>ابعت البيانات دي للشخص (الباسورد بيظهر مرة واحدة بس):</b></div>
+        <div><b>ابعت البيانات دي للشخص (الرقم السري بيظهر مرة واحدة بس):</b></div>
         <div id="credsText" dir="ltr" style="font-family:ui-monospace,monospace;white-space:pre-wrap;margin-top:6px"></div>
         <button class="ghost" id="copyCreds" style="margin-top:8px">نسخ</button>
       </div>
@@ -175,7 +175,7 @@
       <h2>المستخدمين</h2>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>اليوزر</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th></th></tr></thead>
+          <thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th></th></tr></thead>
           <tbody id="userRows"></tbody>
         </table>
       </div>
@@ -263,12 +263,12 @@ async function loadUsers() {
       <td>${esc(ROLE_AR[u.role])}</td>
       <td>${u.active ? 'شغال' : '<span class="muted">موقوف</span>'}</td>
       <td class="row" style="flex-wrap:nowrap">
-        <button class="ghost" data-reset="${u.id}" data-name="${esc(u.username)}">باسورد جديد</button>
+        <button class="ghost" data-reset="${u.id}" data-name="${esc(u.username)}">رقم سري جديد</button>
         ${u.id === me.id ? '' : `<button class="ghost" data-toggle="${u.id}" data-active="${u.active}">${u.active ? 'إيقاف' : 'تشغيل'}</button>`}
       </td>
     </tr>`).join('');
   document.querySelectorAll('[data-reset]').forEach((btn) => btn.onclick = async () => {
-    if (!confirm('تعمل باسورد جديد لـ ' + btn.dataset.name + '؟')) return;
+    if (!confirm('تعمل رقم سري جديد لـ ' + btn.dataset.name + '؟')) return;
     const r = await api(`/api/users/${btn.dataset.reset}/reset`, { method: 'POST' });
     showCreds(btn.dataset.name, r.password);
   });
@@ -280,7 +280,7 @@ async function loadUsers() {
 
 function showCreds(username, password) {
   const link = location.origin;
-  $('credsText').textContent = `الرابط: ${link}\nاليوزر: ${username}\nالباسورد: ${password}`;
+  $('credsText').textContent = `الرابط: ${link}\nاسم المستخدم: ${username}\nالرقم السري: ${password}`;
   $('creds').classList.remove('hidden');
 }
 
@@ -308,7 +308,7 @@ $('loginForm').addEventListener('submit', async (e) => {
   } catch (err) { $('loginMsg').textContent = err.message; }
 });
 
-$('togglePw').onclick = () => { const i = $('lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('togglePw').textContent = show ? 'إخفاء' : 'إظهار'; $('togglePw').setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد'); };
+$('togglePw').onclick = () => { const i = $('lp'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('togglePw').textContent = show ? 'إخفاء' : 'إظهار'; $('togglePw').setAttribute('aria-label', show ? 'إخفاء الرقم السري' : 'إظهار الرقم السري'); };
 $('logoutBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); me = null; showLogin(); };
 
 

@@ -282,7 +282,7 @@ async function handleApi(req, res, url) {
     const rows = safe ? await sb('GET', 'app_users', { query: `?username=ilike.${encodeURIComponent(safe)}&select=*` }) : [];
     const u = rows.find((r) => String(r.username || '').trim().toLowerCase() === want);
     if (!u || !u.active || !(await verifyPassword(password || '', u.password_hash))) {
-      return send(res, 401, { error: 'اليوزر أو الباسورد غلط' });
+      return send(res, 401, { error: 'اسم المستخدم أو الرقم السري غلط' });
     }
     const tok = sign({ id: u.id, exp: Date.now() + SESSION_MS });
     return send(res, 200, { ok: true }, {
@@ -350,7 +350,7 @@ async function handleApi(req, res, url) {
     if (p === '/api/users' && method === 'POST') {
       const b = await readBody(req);
       const username = String(b.username || '').trim().toLowerCase();
-      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return send(res, 400, { error: 'اليوزر لازم يكون 3 لحد 30 حرف إنجليزي أو أرقام' });
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return send(res, 400, { error: 'اسم المستخدم لازم يكون 3 لحد 30 حرف إنجليزي أو أرقام' });
       if (!ROLES.includes(b.role)) return send(res, 400, { error: 'الدور مش صح' });
       const pw = newPassword();
       await sb('POST', 'app_users', {
