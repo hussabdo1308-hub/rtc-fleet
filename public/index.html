@@ -218,6 +218,27 @@ window.__rtcErr=show;window.addEventListener('error',function(e){show((e.message
         </table>
       </div>
     </div>
+    <div class="card">
+      <h2>نسخة على Google Sheet</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">كل الحجوزات والتشغيلات والفواتير والعملاء والحسابات بتتبعت لشيت على الدرايف بتاعك بعد أي تعديل بدقيقتين، وكل 6 ساعات.</p>
+      <div id="sheetState" class="msg"></div>
+      <div class="row" style="margin-top:8px"><input id="sheetUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><input id="sheetKey" dir="ltr" placeholder="المفتاح السري"><button id="sheetSave">ربط</button><button class="ghost" id="sheetSync">ابعت دلوقتي</button></div>
+    </div>
+    <div class="card">
+      <h2>نسخة احتياطية</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">السيستم بيحفظ نسخة كاملة كل يوم ويحتفظ بآخر 30 يوم. وتقدر تنزّل نسخة على جهازك دلوقتي.</p>
+      <button id="backupBtn">تنزيل نسخة احتياطية</button>
+    </div>
+    <div class="card">
+      <h2>سلة المحذوفات</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">أي حاجة بتتمسح بتيجي هنا الأول، وتقدر ترجّعها.</p>
+      <div class="tablewrap"><table><thead><tr><th>اتمسح إمتى</th><th>مين مسح</th><th>النوع</th><th>التفاصيل</th><th></th></tr></thead><tbody id="trashRows"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>سجل الحركات</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">آخر 300 إضافة وتعديل ومسح، ومين عملها.</p>
+      <div class="tablewrap"><table><thead><tr><th>الوقت</th><th>مين</th><th>الحركة</th><th>النوع</th><th>الرقم</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+    </div>
   </section>
   <section id="tab-car" class="hidden">
     <details class="card imp" style="padding:10px 16px"><summary>استيراد بيانات الشيت</summary>
@@ -300,7 +321,48 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
   switchTab(t);
 }));
 
+const COL_AR = { trips:'حجز', orders:'تشغيلة', customers:'عميل', invoices:'فاتورة', ledger:'قيد يوميات', costs:'تكاليف حجز', vehicles:'عربية', drivers:'سواق', carruns:'تشغيلة GS4', carcosts:'مصروف GS4', cardebts:'قسط/دين GS4', carpays:'دفعة GS4', carcfg:'إعدادات GS4' };
+const ACT_AR = { add:'إضافة', edit:'تعديل', delete:'مسح', restore:'استرجاع', backup:'تنزيل نسخة', 'sheet-link':'ربط الشيت', 'sheet-unlink':'فك الشيت' };
+const when = (t) => t ? new Date(t).toLocaleString('en-GB', { timeZone:'Africa/Cairo', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '';
+function brief(col, d) {
+  d = d || {};
+  const bits = [d.no, d.customer || d.name, d.category, d.from && d.to ? d.from + ' ← ' + d.to : '', d.date, d.amount || d.price || d.total ? (d.amount || d.price || d.total) + ' جنيه' : ''];
+  return bits.filter(Boolean).join(' · ');
+}
+async function loadAdminExtras() {
+  try {
+    const t = await api('/api/admin/trash');
+    $('trashRows').innerHTML = t.length ? t.map((r) => `<tr><td>${when(r.data.at)}</td><td>${esc(r.data.by)}</td><td>${esc(COL_AR[r.data.col] || r.data.col)}</td><td>${esc(brief(r.data.col, r.data.data))}</td><td><button class="ghost" data-restore="${esc(r.id)}">رجّعه</button></td></tr>`).join('') : '<tr><td colspan="5" class="muted">السلة فاضية</td></tr>';
+    document.querySelectorAll('[data-restore]').forEach((b) => b.onclick = async () => {
+      b.disabled = true;
+      try { await api('/api/admin/trash/' + encodeURIComponent(b.dataset.restore) + '/restore', { method: 'POST' }); loadAdminExtras(); }
+      catch (e) { alert(e.message); b.disabled = false; }
+    });
+  } catch (e) { $('trashRows').innerHTML = `<tr><td colspan="5" class="muted">${esc(e.message)}</td></tr>`; }
+  try {
+    const a = await api('/api/admin/audit');
+    $('auditRows').innerHTML = a.length ? a.map((r) => `<tr><td>${when(r.at)}</td><td>${esc(r.by)}</td><td>${esc(ACT_AR[r.action] || r.action)}</td><td>${esc(COL_AR[r.col] || r.col || '')}</td><td dir="ltr">${esc(r.rid || '')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">لسه مفيش حركات</td></tr>';
+  } catch (e) {}
+  try { showSheet(await api('/api/admin/sheet')); } catch (e) {}
+}
+function showSheet(s) {
+  const last = s.last ? (s.last.ok ? ' · آخر إرسال نجح ' + when(s.last.at) : ' · آخر إرسال فشل ' + when(s.last.at) + ': ' + (s.last.answer || '')) : '';
+  $('sheetState').className = 'msg ' + (s.linked ? 'ok' : '');
+  $('sheetState').textContent = s.linked ? 'مربوط' + last : 'مش مربوط لسه';
+}
+$('sheetSave').onclick = async () => {
+  try { await api('/api/admin/sheet', { method: 'POST', body: { url: $('sheetUrl').value, key: $('sheetKey').value } }); $('sheetUrl').value = ''; $('sheetKey').value = ''; showSheet(await api('/api/admin/sheet')); }
+  catch (e) { $('sheetState').className = 'msg bad'; $('sheetState').textContent = e.message; }
+};
+$('sheetSync').onclick = async () => {
+  $('sheetState').textContent = 'بيبعت...';
+  try { await api('/api/admin/sheet/sync', { method: 'POST' }); showSheet(await api('/api/admin/sheet')); }
+  catch (e) { $('sheetState').className = 'msg bad'; $('sheetState').textContent = e.message; }
+};
+$('backupBtn').onclick = () => { location.href = '/api/admin/backup'; };
+
 async function loadUsers() {
+  loadAdminExtras();
   const rows = await api('/api/users');
   $('userRows').innerHTML = rows.map((u) => `
     <tr>

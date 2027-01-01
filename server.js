@@ -482,6 +482,90 @@ async function handleTrip(req, res, method, token, action) {
   return send(res, 404, { error: 'مش موجود' });
 }
 
+// ---------- Protection: audit log, trash, login limits, backups, sheet mirror ----------
+const rid = () => `${Date.now()}-${randomBytes(4).toString('hex')}`;
+const who = (me) => (me && (me.full_name || me.username)) || '';
+// Every add, edit and delete is written down with who did it and what the record looked like before.
+async function audit(me, action, col, id, before) {
+  try {
+    await sb('POST', 'app_records', { body: { col: 'audit', id: rid(), data: { at: Date.now(), by: who(me), user: me && me.username, role: me && me.role, action, col, id, before: before || null }, updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+  } catch (e) { console.error('audit failed', e); }
+  scheduleSheetSync();
+}
+// Nothing is deleted for good: the record goes to the trash first, where an admin can bring it back.
+async function toTrash(me, col, id) {
+  const rows = await sb('GET', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}&select=data&limit=1` });
+  if (!rows.length) return null;
+  const data = rows[0].data;
+  await sb('POST', 'app_records', { body: { col: 'trash', id: `${col}~${id}~${Date.now()}`, data: { col, id, data, by: who(me), at: Date.now() }, updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+  await sb('DELETE', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}` });
+  await audit(me, 'delete', col, id, data);
+  return data;
+}
+// Wrong passwords: 5 tries per name and computer, 30 per computer, then a 15-minute wait.
+const loginFails = new Map();
+const LOCK_MS = 15 * 60 * 1000;
+function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
+function loginBlocked(keys) {
+  const now = Date.now();
+  return keys.some(([k, max]) => { const f = loginFails.get(k); return f && now - f.first < LOCK_MS && f.n >= max; });
+}
+function loginFailed(keys) {
+  const now = Date.now();
+  for (const [k] of keys) { const f = loginFails.get(k); if (!f || now - f.first >= LOCK_MS) loginFails.set(k, { n: 1, first: now }); else f.n++; }
+  if (loginFails.size > 5000) for (const [k, f] of loginFails) if (now - f.first >= LOCK_MS) loginFails.delete(k);
+}
+// What goes into a backup and into the Google Sheet: the business records, never passwords, photos or GPS points.
+const BACKUP_COLS = REC_COLS;
+async function snapshot() {
+  const out = { at: new Date().toISOString(), records: {} };
+  for (const col of BACKUP_COLS) out.records[col] = await sb('GET', 'app_records', { query: `?col=eq.${col}&select=id,data,updated_at&limit=20000` });
+  out.users = await sb('GET', 'app_users', { query: '?select=username,full_name,role,active,created_at' });
+  return out;
+}
+// One saved copy a day inside the database (last 30 kept), so a bad day can be undone.
+async function dailyBackup() {
+  try {
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const have = await sb('GET', 'app_records', { query: `?col=eq.backup&id=eq.${day}&select=id&limit=1` });
+    if (have.length) return;
+    const snap = await snapshot();
+    await sb('POST', 'app_records', { body: { col: 'backup', id: day, data: snap, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    const all = await sb('GET', 'app_records', { query: '?col=eq.backup&select=id&order=id.desc' });
+    for (const r of all.slice(30)) await sb('DELETE', 'app_records', { query: `?col=eq.backup&id=eq.${encodeURIComponent(r.id)}` });
+    console.log('backup saved', day);
+  } catch (e) { console.error('daily backup failed', e); }
+}
+setInterval(dailyBackup, 60 * 60 * 1000);
+setTimeout(dailyBackup, 30 * 1000);
+
+// Google Sheet copy: the owner's own Apps Script web app receives every table (link and key kept in the database).
+async function sheetCfg() {
+  const r = await sb('GET', 'app_records', { query: '?col=eq.settings&id=eq.sheet&select=data&limit=1' });
+  return (r[0] && r[0].data) || {};
+}
+let sheetTimer = null, sheetLast = null;
+function scheduleSheetSync() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => syncSheet().catch(() => {}), 2 * 60 * 1000); }
+async function syncSheet() {
+  const cfg = await sheetCfg();
+  if (!cfg.url || !cfg.key) return { ok: false, error: 'الشيت مش مربوط' };
+  const snap = await snapshot();
+  const tables = {};
+  for (const [col, rows] of Object.entries(snap.records)) {
+    const keys = [];
+    for (const r of rows) for (const k of Object.keys(r.data || {})) if (!keys.includes(k) && k !== 'token' && k !== 'log') keys.push(k);
+    tables[col] = [['id', 'updated_at', ...keys], ...rows.map((r) => [r.id, r.updated_at, ...keys.map((k) => { const v = (r.data || {})[k]; return v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : v; })])];
+  }
+  tables.users = [['username', 'full_name', 'role', 'active', 'created_at'], ...snap.users.map((u) => [u.username, u.full_name, u.role, u.active, u.created_at])];
+  try {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ key: cfg.key, at: snap.at, tables }), redirect: 'follow', signal: AbortSignal.timeout(60000) });
+    const text = await res.text();
+    sheetLast = { at: Date.now(), ok: res.ok && /"ok":\s*true/.test(text), status: res.status, answer: text.slice(0, 200) };
+  } catch (e) { sheetLast = { at: Date.now(), ok: false, answer: String(e.message || e).slice(0, 200) }; }
+  return sheetLast;
+}
+setInterval(() => syncSheet().catch((e) => console.error('sheet sync failed', e)), 6 * 60 * 60 * 1000);
+
 // ---------- Routes ----------
 async function handleApi(req, res, url) {
   const method = req.method;
@@ -489,12 +573,16 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && p === '/api/login') {
     const { username, password } = await readBody(req);
+    const ip = clientIp(req);
+    const lockKeys = [[`u:${String(username || '').trim().toLowerCase()}|${ip}`, 5], [`ip:${ip}`, 30]];
+    if (loginBlocked(lockKeys)) return send(res, 429, { error: 'محاولات غلط كتير. استنى ربع ساعة وجرّب تاني' });
     // Usernames match without regard to letter case or stray spaces (phones capitalise and autocomplete adds spaces).
     const want = String(username || '').trim().toLowerCase();
     const safe = /^[a-z0-9._@-]{1,60}$/.test(want) ? want : '';
     const rows = safe ? await sb('GET', 'app_users', { query: `?username=ilike.${encodeURIComponent(safe)}&select=*` }) : [];
     const u = rows.find((r) => String(r.username || '').trim().toLowerCase() === want);
     if (!u || !u.active || !(await verifyPassword(password || '', u.password_hash))) {
+      loginFailed(lockKeys);
       return send(res, 401, { error: 'اسم المستخدم أو الرقم السري غلط' });
     }
     const tok = sign({ id: u.id, exp: Date.now() + SESSION_MS });
@@ -664,18 +752,69 @@ async function handleApi(req, res, url) {
       }
       const after = b.data || {};
       if (NOTIFY_COLS.includes(col)) { const n = describeChange(col, id, before, after); if (n) setTimeout(() => notify(n[0], n[1], n[2]), 0); }
+      if (!NOTIFY_COLS.includes(col)) {
+        try { const r = await sb('GET', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}&select=data&limit=1` }); before = r[0] ? r[0].data : null; } catch {}
+      }
       await sb('POST', 'app_records', {
         body: { col, id, data: b.data || {}, updated_at: new Date().toISOString() },
         prefer: 'resolution=merge-duplicates,return=minimal',
       });
+      audit(me, before ? 'edit' : 'add', col, id, before);
       if (col === 'trips' || col === 'costs') { try { await syncGacFromTrip(id); } catch (e) { console.error('gac split sync failed', e); } }
       return send(res, 200, { ok: true });
     }
     if (method === 'DELETE' && id) {
+      if (me.role !== 'admin') return send(res, 403, { error: 'المسح للأدمن بس' });
       if (col === 'orders' || col === 'trips') setTimeout(() => notify(col === 'orders' ? 'تشغيلة اتلغت' : 'حجز اتمسح', `${id} · ${me.full_name || me.username}`, '/ops.html'), 0);
-      await sb('DELETE', 'app_records', { query: `?col=eq.${col}&id=eq.${encodeURIComponent(id)}` });
+      await toTrash(me, col, id);
       return send(res, 200, { ok: true });
     }
+    return send(res, 404, { error: 'مش موجود' });
+  }
+
+  // ---------- Admin: trash, activity log, backups, Google Sheet ----------
+  if (p.startsWith('/api/admin/')) {
+    if (me.role !== 'admin') return send(res, 403, { error: 'للأدمن بس' });
+    if (method === 'GET' && p === '/api/admin/trash') {
+      const rows = await sb('GET', 'app_records', { query: '?col=eq.trash&select=id,data&order=updated_at.desc&limit=300' });
+      return send(res, 200, rows);
+    }
+    const rm = p.match(/^\/api\/admin\/trash\/(.+)\/restore$/);
+    if (method === 'POST' && rm) {
+      const tid = decodeURIComponent(rm[1]);
+      const rows = await sb('GET', 'app_records', { query: `?col=eq.trash&id=eq.${encodeURIComponent(tid)}&select=data&limit=1` });
+      const t = rows[0] && rows[0].data;
+      if (!t || !REC_COLS.includes(t.col)) return send(res, 404, { error: 'مش موجود في السلة' });
+      const now = await sb('GET', 'app_records', { query: `?col=eq.${t.col}&id=eq.${encodeURIComponent(t.id)}&select=id&limit=1` });
+      if (now.length) return send(res, 409, { error: 'فيه سجل بنفس الرقم موجود دلوقتي، مش هينفع يرجع فوقه' });
+      await sb('POST', 'app_records', { body: { col: t.col, id: t.id, data: t.data, updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+      await sb('DELETE', 'app_records', { query: `?col=eq.trash&id=eq.${encodeURIComponent(tid)}` });
+      await audit(me, 'restore', t.col, t.id, null);
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'GET' && p === '/api/admin/audit') {
+      const rows = await sb('GET', 'app_records', { query: '?col=eq.audit&select=id,data&order=updated_at.desc&limit=300' });
+      return send(res, 200, rows.map((r) => ({ id: r.id, at: r.data.at, by: r.data.by, action: r.data.action, col: r.data.col, rid: r.data.id })));
+    }
+    if (method === 'GET' && p === '/api/admin/backup') {
+      const snap = await snapshot();
+      await audit(me, 'backup', '', '', null);
+      return send(res, 200, snap, { 'Content-Disposition': `attachment; filename="rtc-backup-${snap.at.slice(0, 10)}.json"` });
+    }
+    if (p === '/api/admin/sheet') {
+      if (method === 'GET') { const c = await sheetCfg(); return send(res, 200, { linked: !!(c.url && c.key), url: c.url ? c.url.replace(/(macros\/s\/)[^/]{6}[^/]*/, '$1…') : '', last: sheetLast }); }
+      if (method === 'POST') {
+        const b = await readBody(req);
+        const url = String(b.url || '').trim();
+        if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) return send(res, 400, { error: 'اللينك لازم يكون لينك Web app من Google Apps Script وآخره /exec' });
+        const key = url ? String(b.key || '').trim() : '';
+        if (url && key.length < 16) return send(res, 400, { error: 'المفتاح قصير' });
+        await sb('POST', 'app_records', { body: { col: 'settings', id: 'sheet', data: url ? { url, key } : {}, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+        await audit(me, url ? 'sheet-link' : 'sheet-unlink', '', '', null);
+        return send(res, 200, url ? await syncSheet() : { ok: true });
+      }
+    }
+    if (method === 'POST' && p === '/api/admin/sheet/sync') return send(res, 200, await syncSheet());
     return send(res, 404, { error: 'مش موجود' });
   }
 
@@ -736,6 +875,10 @@ async function handleApi(req, res, url) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);

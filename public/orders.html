@@ -264,7 +264,7 @@ function renderDetail(){
  <p class="mute" style="font-size:14px">السواق: ${esc(b.drv)}${b.drvPhone?' · <span dir="ltr">'+esc(b.drvPhone)+'</span>':''} · صور العربية: ${b.photos||0}/4</p>${b.photos?`<button class="btn b-soft" id="pics">شوف صور العربية</button><div id="picbox" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>`:''}`:''}${(b.ds||0)>=1?`<button class="btn b-soft" id="route" style="margin-top:8px">${b.st===3?'تقرير الطريق':'مكان السواق والطريق لحد دلوقتي'}</button><div id="routebox"></div>`:''}
  <h2 style="margin-top:14px">اللي حصل في الرحلة</h2>
  <ul class="tl">${(b.log||[]).length?b.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li class="mute">لسه مفيش تحديثات</li>'}</ul>
- ${S.canWrite&&b.st<3?`<button class="btn b-soft w" id="cancel" style="margin-top:10px">${b.cx?'اضغط تاني لتأكيد الإلغاء':'إلغاء الحجز'}</button>`:''}`;
+ ${S.me&&S.me.role==='admin'&&b.st<3?`<button class="btn b-soft w" id="cancel" style="margin-top:10px">${b.cx?'اضغط تاني لتأكيد الإلغاء':'إلغاء الحجز'}</button>`:''}`;
  const as=$('assign');if(as)as.onclick=async()=>{const id=$('d-drv').value;if(!id){toast('اختار سواق الأول');return}
   const d=S.drivers.find(x=>x.id===id);let fresh=b;try{fresh=(await list('orders')).find(x=>x.id===b.id)||b}catch(e){}
   const vid=$('d-veh').value;const nb={...fresh,driverId:id,drv:d.name,drvPhone:d.phone||'',vehicleId:vid,plate:$('d-plate').value.trim(),price:+$('d-price').value||0,car:$('d-type').value||fresh.car,pax:$('d-pax').value===''?fresh.pax:+$('d-pax').value,bags:$('d-bags').value===''?'':+$('d-bags').value,carShare:vid&&vid===S.gac?(+$('d-share').value||0):0,log:[...(fresh.log||[])]};

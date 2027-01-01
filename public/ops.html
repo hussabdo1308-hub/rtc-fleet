@@ -562,7 +562,7 @@ const fld=(l,n,val,extra='',cls='')=>`<label class="f ${cls}">${l}<input id="f_$
 const sel=(l,n,opts,val,cls='')=>`<label class="f ${cls}">${l}<select id="f_${n}" name="${n}">${opts.map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 function openSheet(html,wide){$('#sheet').classList.toggle('wide',!!wide);$('#sheet').innerHTML=html;$('#ov').hidden=false;const f=$('#sheet input,#sheet select');f&&f.focus()}
 function closeSheet(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
-const delBtn=(act,id)=>id?`<button type="button" class="btn danger w" data-act="${act}" data-id="${id}">حذف</button>`:'';
+const delBtn=(act,id)=>id&&isAdmin?`<button type="button" class="btn danger w" data-act="${act}" data-id="${id}">حذف</button>`:'';
 function tripForm(t={}){
   const dOpts=[['','مش محدد'],...state.drivers.filter(d=>d.active!==false||d.id===t.driverId).map(d=>[d.id,d.name])];
   const vOpts=[['','مش محددة'],...state.vehicles.filter(v=>v.active!==false||v.id===t.vehicleId).map(v=>[v.id,v.name+(v.plate?' - '+v.plate:'')])];
