@@ -741,18 +741,22 @@ function invTotals(inv){
   return{sub,tax,total:sub+tax};
 }
 function invoiceHtml(inv){
-  // Design 2 (picked Dec 31 2026): teal band, line-item table, totals box. Same invoice data as before.
+  // The clear layout (company left, logo middle, INVOICE right, one table) with the new logo. Design 2 was dropped on Jan 2 2027.
   const c=inv.currency||'EGP',t=invTotals(inv),paid=inv.status==='Paid';
-  const rows=(inv.lines||[]).map(l=>`<tr><td><b class="u">${esc(l.desc)}</b>${l.when?`<small>${esc(l.when)}</small>`:''}${(l.pickup||l.dropoff)?`<small class="u">${esc(l.pickup||'-')} → ${esc(l.dropoff||'-')}</small>`:''}</td><td class="u">${esc(l.vehicle||'')}</td><td class="r">${money(num(l.amount),c)}</td></tr>`).join('');
-  const tax=num(inv.taxPct)>0?`<p><span>Subtotal</span><span>${money(t.sub,c)}</span></p><p><span>VAT (${num(inv.taxPct)}%)</span><span>${money(t.tax,c)}</span></p>`:'';
-  return `<div class="paper inv2" dir="ltr" lang="en">
-    <div class="band"><div><img class="logo" src="${LOGO}" alt=""><div class="ttl">INVOICE</div></div><div class="rt"><b>${esc(inv.no)}</b><br>Issued ${dmy(inv.date)}<br>${paid?'<span class="stamp">PAID</span>':'Due on receipt'}</div></div>
-    <div class="two"><div><span>Billed to</span><b class="u">${esc(inv.customer)}</b>${inv.phone?`<small>${esc(inv.phone)}</small>`:''}</div><div><span>From</span><b>${esc(COMPANY.name)}</b><small>${esc(COMPANY.place)}</small></div><div><span>Service</span><b>${esc(inv.category||'')}</b><small>Status: ${esc(inv.status||'')}</small></div></div>
-    <table class="it2"><thead><tr><th>Description</th><th>Vehicle</th><th class="r">Amount (${esc(c)})</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="tot"><div>${tax}<p class="g"><span>${paid?'Total paid':'Total due'}</span><span>${money(t.total,c)}</span></p></div></div>
-    ${inv.note?`<div class="inote u"><b>Note</b><br>${esc(inv.note)}</div>`:''}
-    ${inv.notes?`<div class="terms u"><b>Terms &amp; notes</b><br>${esc(inv.notes)}</div>`:''}
-    <div class="ft"><span>WhatsApp ${esc(COMPANY.phone)}</span><span>${esc(COMPANY.email)}</span><span>${esc(COMPANY.web)}</span></div></div>`;
+  const rows=(inv.lines||[]).map(l=>`<tr><td class="d"><b class="u">${esc(l.desc)}</b>${l.when?`<div class="g">${esc(l.when)}</div>`:''}${l.pickup?`<div class="bl">• Pickup Location: <span class="u">${esc(l.pickup)}</span></div>`:''}${l.dropoff?`<div class="bl">• Drop-off Location: <span class="u">${esc(l.dropoff)}</span></div>`:''}</td><td class="v u">${esc(l.vehicle||'')}</td><td class="a">${money(num(l.amount),c)}</td></tr>`).join('');
+  const extra=num(inv.taxPct)>0?`<tr class="tt"><td colspan="2">Subtotal</td><td class="a">${money(t.sub,c)}</td></tr><tr class="tt"><td colspan="2">VAT (${num(inv.taxPct)}%)</td><td class="a">${money(t.tax,c)}</td></tr>`:'';
+  return `<div class="paper" dir="ltr" lang="en">
+    <div class="ph"><div class="co">${esc(COMPANY.name)}<small>/ ${esc(COMPANY.place)}</small></div><img class="logo" src="${LOGO}" alt=""><div class="ir"><div class="ttl">INVOICE</div><div class="lab">Invoice Date:</div><div>${dmy(inv.date)}</div><div class="lab" style="margin-top:6px">Invoice No:</div><div>${esc(inv.no)}</div></div></div>
+    <h4>Customer &amp; Billing Details</h4>
+    <div class="bg"><div><div class="lab">Billed To:</div><div class="u big">${esc(inv.customer)}</div>${inv.phone?`<div style="margin-top:14px"><span class="lab">Phone:</span> ${esc(inv.phone)}</div>`:''}</div>
+      <div><div><span class="lab">Service Category:</span> ${esc(inv.category||'')}</div><div style="margin-top:14px"><span class="lab">Status:</span> ${esc(inv.status||'')}</div></div></div>
+    <h4>Transfer Details &amp; Pricing</h4>
+    <table class="it"><thead><tr><th>Description</th><th>Vehicle Type</th><th class="a">Amount (${esc(c)})</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot>${extra}<tr class="tot"><td colspan="2">${paid?'Total Paid':'Total Due'}</td><td class="a">${money(t.total,c)}</td></tr></tfoot></table>
+    ${inv.note?`<h4>Note</h4><p class="inote u">${esc(inv.note)}</p>`:''}
+    <h4>Terms &amp; Notes</h4>
+    <p class="nt u">${esc(inv.notes||'')}</p>
+    <div class="cf"><span><b>WhatsApp:</b> ${esc(COMPANY.phone)}</span><span><b>Web:</b> ${esc(COMPANY.web)}</span><span><b>Email:</b> ${esc(COMPANY.email)}</span></div></div>`;
 }
 const lineRow=(l={})=>`<div class="lrow"><div class="grid">
   <label class="f full">الوصف (Description)<input name="l_desc" value="${esc(l.desc||'')}"></label>
